@@ -9,7 +9,7 @@ This is a read-only status snapshot. Staging readiness does not authorize produc
 - [x] Staging Render service `nummiox-staging` is configured on `feature/household-collaboration`, Singapore / Free, Node.js 22.23.3. Service ID: `srv-dbq6q26tlv9c73eooo7g`.
 - [x] Application/security commit `f8336bbdf37362089775928820c5d2e32b54e826` is deployed to staging as Render deploy `dep-dckkar0473hc73e9ekbg` (`live`). A subsequent documentation-only commit `75d96e20fcec5a54244cd121de5df991f394d3f8` updates the Neon database access guide; the latest CI for that documentation commit was still running at the time of this checklist refresh.
 - [x] GitHub Actions validation/build/test checks for application commit `f8336bbdf37362089775928820c5d2e32b54e826` completed successfully on 21 December 2026, including npm audit, Prisma validation/generation, PostgreSQL migration replay, server/client builds and tests.
-- [ ] Confirm the CI run for documentation commit `75d96e20fcec5a54244cd121de5df991f394d3f8` has completed successfully.
+- [ ] Confirm required CI checks pass on the final release candidate commit.
 - [x] Neon staging project `nummiox-staging` (project `square-bonus-17146233`), branch `staging` (`br-falling-forest-bik2347a`), database `nummiox`, AWS ap-southeast-1, PostgreSQL 16, Free plan is present and ready.
 - [x] Read-only Neon catalog audit on 21 December confirms 16 applied Prisma migrations, zero incomplete/rolled-back migrations, and RLS enabled on all 25 public tables.
 - [x] Staging data is present in Neon: 1 user, 43 ledger expenses, 24 income entries and 10 obligations at the time of the audit.

@@ -93,11 +93,12 @@ See [docs/PERSONAL_FINANCE_MIGRATION.md](docs/PERSONAL_FINANCE_MIGRATION.md) for
 
 ## CI
 
-Pull requests to `main` run:
-1. Prisma schema validation.
-2. Prisma Client generation.
-3. Server and client TypeScript/Vite builds.
-4. Server unit and authenticated API integration tests, plus client unit tests.
+Pull requests run the following release gates:
+1. Full dependency audit: no high or critical advisories across the repository.
+2. Separate server and client production dependency audits: no moderate, high or critical advisories.
+3. Prisma schema validation and Prisma Client generation.
+4. Replay all committed migrations against an ephemeral PostgreSQL 17 service.
+5. Server and client builds, server/API and client tests, and PowerShell script syntax validation.
 
 Workflow: `.github/workflows/ci.yml`.
 

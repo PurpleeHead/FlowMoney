@@ -1,35 +1,27 @@
 # Dependency security snapshot
 
-Snapshot date: 2026-11-19 02:54 UTC  
-Source: GitHub Actions run `44447647615` on audit-refresh commit `48541c8242ecf3d28ad55f69f794ac18b7943f08`. This is an npm dependency audit, not a runtime penetration test.
+Snapshot date: 2026-12-21  
+Source: GitHub Actions validation/build/test runs on application commit `f8336bbdf37362089775928820c5d2e32b54e826`. This is an npm dependency audit, not a runtime penetration test.
 
 ## Latest verified audit results
 
 - Full repository dependency tree: **0 vulnerabilities** (0 low, 0 moderate, 0 high, 0 critical).
 - Isolated server production dependency tree: **0 vulnerabilities**.
 - Isolated client production dependency tree: **0 vulnerabilities**.
-- The audit run installed the existing lockfile with `npm ci`; no package or lockfile changes and no forced fixes were needed to obtain the clean result.
-- The previous 18 November snapshot reported five high findings in the development toolchain (`fdir`, `picomatch`, `tinyglobby`, `vite`, `vitest`). The fresh audit database no longer reports those findings.
-- The previous suggested automatic fix was a Vitest downgrade to `3.1.4`. It was not applied.
+- The CI job passed both the full dependency audit and isolated production dependency audits on 21 December 2026.
+- The full audit is configured to fail on high or critical findings. Each isolated production audit is configured to fail on moderate, high or critical findings.
+- The critical `cross-spawn` advisory identified on 21 December was addressed by pinning `cross-spawn@7.1.2` through the root npm overrides and refreshing the lockfile. The subsequent CI audits passed.
 
-The same CI run passed Prisma validation, client generation, all eight migrations against ephemeral PostgreSQL 17, server/client builds, and server/client tests.
+## Validation beyond npm audit
 
-## Exact toolchain versions in the lockfile
-
-- Vite: `6.4.6`
-- Vitest: `5.1.0`
-- fdir: `6.5.0`
-- picomatch: `4.0.7`
-- tinyglobby: `0.2.17`
-
-No dependency versions were changed as part of this audit refresh. Keep the current toolchain unless a new advisory affects the installed versions and a compatible patched release is identified.
+The same CI run passed Prisma schema validation, Prisma Client generation, committed migration replay against ephemeral PostgreSQL 17, server/client builds, tests and PowerShell script syntax validation.
 
 ## Supply-chain and authentication hardening already present
 
 - The lockfile package tarball references use the canonical `registry.npmjs.org` registry.
 - JWT middleware accepts only HS256 session tokens and rejects missing, empty, or incorrectly typed identity claims.
 - Middleware tests cover HS256 acceptance, HS384 rejection, malformed identity claims and missing bearer credentials.
-- Authenticated API integration tests cover concurrent obligation payment (one linked expense only), repeated income receipt (one actual ledger entry), and cross-household attempts to pay/receive or assign records.
+- Authenticated API integration tests cover concurrent obligation payment (one linked expense only), repeated income receipt (one actual ledger entry), household invitation acceptance and race conditions, and cross-household attempts to access or mutate records.
 
 ## Safe remediation policy
 
@@ -41,4 +33,4 @@ No dependency versions were changed as part of this audit refresh. Keep the curr
 
 ## Release gate
 
-The latest verified audit is clean across the full repository and both production dependency trees. Refresh it again on the exact release commit before production approval.
+Refresh the dependency audit on the exact release commit before production approval. A clean audit does not authorize production deployment or database migration.
