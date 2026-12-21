@@ -13,6 +13,8 @@ A personal and family finance tracker focused on **RUB income, expenses and mand
 - Planned and received income, with one-time, daily, weekly, twice-monthly, monthly and yearly recurrence.
 - Actual expenses with categories, dates and household-member attribution.
 - Recurring obligations (loans, rent, utilities, car payments, subscriptions) with due dates and paid/unpaid status.
+- Separate user accounts can join a shared household through expiring, single-use invitations.
+- Household owners manage invitations, member profiles and access revocation; members receive scoped access to shared finances.
 - Household-wide totals, member-specific views and shared/unassigned transactions.
 - Actual cash balance and separate forecast balance.
 - Balance adjustments for entering the opening balance and preserving later corrections.
@@ -108,6 +110,6 @@ Workflow: `.github/workflows/ci.yml`.
 
 ## Security and limitations
 
-This is a manual household bookkeeping tool, not a bank integration or payment processor. All API records are scoped to the authenticated account. Household members are attribution labels in v1, not separate logins. Email-based password recovery is implemented with one-time, 30-minute reset links and session revocation. Sending is disabled until Resend is configured with a verified sender domain. See [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) for setup instructions. Email verification and multi-factor authentication remain future work.
+This is a manual household bookkeeping tool, not a bank integration or payment processor. Personal records are scoped to the authenticated account; shared records are scoped to the household and the caller's active membership. Household profiles provide transaction attribution, while each invited household member signs in with their own account. Email-based password recovery is implemented with one-time, 30-minute reset links and session revocation. Sending is disabled until Resend is configured with a verified sender domain. See [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) for setup instructions. Email verification and multi-factor authentication remain future work.
 
 The production service and `main` branch are not changed by this feature branch. Review and explicit approval are required before merge, deployment or production database migration.
