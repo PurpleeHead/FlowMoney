@@ -1,92 +1,70 @@
 # nummioX production release checklist
 
-Production remains a separate, explicitly approved release. Staging merges and deployments do not authorize a merge to `main`, a production migration, or a production deploy.
+Last updated: 21 December 2026.
 
-## 0. Current staging baseline — 21 December 2026
+## 0. Production release status
 
-This is a read-only status snapshot. Staging readiness does not authorize production changes.
+<badge>Production live</badge>
 
-- [x] Staging Render service `nummiox-staging` is configured on `feature/household-collaboration`, Singapore / Free, Node.js 22.23.3. Service ID: `srv-dbq6q26tlv9c73eooo7g`.
-- [x] Application/security commit `f8336bbdf37362089775928820c5d2e32b54e826` is deployed to staging as Render deploy `dep-dckkar0473hc73e9ekbg` (`live`). A subsequent documentation-only commit `75d96e20fcec5a54244cd121de5df991f394d3f8` updates the Neon database access guide; the latest CI for that documentation commit was still running at the time of this checklist refresh.
-- [x] GitHub Actions validation/build/test checks for application commit `f8336bbdf37362089775928820c5d2e32b54e826` completed successfully on 21 December 2026, including npm audit, Prisma validation/generation, PostgreSQL migration replay, server/client builds and tests.
-- [ ] Confirm required CI checks pass on the final release candidate commit.
-- [x] Neon staging project `nummiox-staging` (project `square-bonus-17146233`), branch `staging` (`br-falling-forest-bik2347a`), database `nummiox`, AWS ap-southeast-1, PostgreSQL 16, Free plan is present and ready.
-- [x] Read-only Neon catalog audit on 21 December confirms 16 applied Prisma migrations, zero incomplete/rolled-back migrations, and RLS enabled on all 25 public tables.
-- [x] Staging data is present in Neon: 1 user, 43 ledger expenses, 24 income entries and 10 obligations at the time of the audit.
-- [x] Render contains the `DATABASE_URL` environment-variable key. Its secret value is not exposed by the integration; confirm in the Render Dashboard that it points to the Neon staging project/branch above before changing or rotating it.
-- [x] Render application logs on 21 December show successful API startup and Telegram webhook registration. A PostgreSQL SSL-mode compatibility warning is non-fatal. The health-check path is configured as `/api/health`; a fresh external request was not independently confirmed in this audit.
-- [ ] Manual product acceptance is still required: finance CRUD, dashboard arithmetic, partial/full debt and obligation payments, reversal on delete, personal/family spaces, third-account isolation, mobile/desktop RU/EN, accessibility and confirmation/cancel flows.
-- [ ] Staging password-reset email is not operationally verified; configure Resend sender credentials and complete a real mailbox test.
-- [ ] Telegram reminder delivery through the GitHub Actions worker is not operationally verified; add staging-only repository secrets, run the worker manually and confirm a real opted-in reminder.
-- [ ] Confirm backup/export and restore expectations before relying on staging for irreplaceable financial history.
+- [x] Release PR #140 merged into `main`.
+- [x] Production configuration fix PR #183 merged into `main`; CI passed.
+- [x] Production Render service `flowmoney-app` is live at https://flowmoney-app.onrender.com/ (service `srv-db8461gm7kps73d01ge0`).
+- [x] Production deploy `dep-dckkmegu01pc73fh42ug` is live on commit `1d9e9e5cba9bcd11826340a260b461d39abc9721`.
+- [x] Production uses the dedicated Neon `nummiox` database branch `production` (`br-noisy-mud-bi8syjc9`), not the staging branch.
+- [x] Pre-release Neon snapshot `pre-production-release-2026-12-21` created before cloning the production branch from staging.
+- [x] Production startup connected to Neon, found 16 Prisma migrations and reported `No pending migrations to apply`.
+- [x] Production API started on port 10000 and Render reported the service live; the configured Render health-check path is `/api/health`.
+- [x] Production data verified after deploy: 1 user, 43 ledger expenses, 24 income entries and 10 obligations.
+- [x] Legacy Supabase project was checked: legacy `User`, `Exchange`, `Expense`, `Receipt` and `Wallet` tables each contained 0 rows. The legacy project was paused again; no legacy rows were changed or deleted.
+- [x] Staging remains separate at https://nummiox-staging.onrender.com/.
+- [ ] User acceptance still required for sign-in on production and a real second household account. Do not mark family sharing fully accepted until the invitation is accepted from a separate account and access revocation is tested.
 
-**Production remains blocked and untouched.** The current production Render service was last identified as the legacy `flowmoney-app` service on branch `review/pr-3-fix`; its start command runs `prisma migrate deploy`. Reconfirm the live service configuration before any approved release plan. Do not merge the draft release PR, run production migrations, change production secrets/settings, or deploy production without separate explicit approval.
+## 1. Implemented finance and household behavior
 
+- [x] Separate user accounts and household invitations with expiration and single-use acceptance.
+- [x] Household membership and role checks are evaluated against current database membership; revoked members lose shared access even if an old JWT remains valid.
+- [x] Personal and household data scopes are separated.
+- [x] Partial obligation payments preserve the remaining balance.
+- [x] Full payment is an explicit separate action.
+- [x] Debt adjustments use signed changes and prevent a negative remaining balance.
+- [x] Deleting a linked payment expense reverses the linked debt/obligation effect.
+- [x] A payment creates one linked expense only; concurrency and reversal regression tests are included.
+- [x] CI passed the server/client test suites, Prisma schema validation, client generation, PostgreSQL migration replay and builds on PR #183.
+- [ ] Complete a real two-account household acceptance test in production.
+- [ ] Complete a real manual finance smoke test using small, clearly labeled test records and remove only those records afterward.
 
-## 1. Before production access is changed
+## 2. Production configuration still to finish
 
-- [ ] Confirm the production Render service, branch, region and current deployment.
-- [ ] Confirm the production database project/provider, region, plan, PostgreSQL version and connection mode.
-- [ ] Confirm production `DATABASE_URL`, `JWT_SECRET` and `CLIENT_ORIGIN` are configured in Render without exposing their values.
-- [ ] Verify a production sending domain in Resend, then configure production-only `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `APP_BASE_URL`; send and complete a real password-reset email test before enabling public recovery.
-- [ ] Verify production and staging use different database URLs and JWT secrets.
-- [ ] Create a production database backup/snapshot and verify a restore path.
-- [ ] Rehearse all pending Prisma migrations against a disposable database with the same PostgreSQL major version.
-- [ ] Review the migration SQL for locks, destructive operations and compatibility with the currently deployed app.
+- [x] Production database connection is configured through `NUMMIOX_DATABASE_URL`; Prisma CLI and runtime prefer this explicit Neon URL over the stale legacy `DATABASE_URL`.
+- [x] A root Prisma 7 config was added because Render invokes the production migration command from the repository root while the original config lived in the server workspace.
+- [x] Production and staging use separate Neon branches.
+- [ ] **Render start command cleanup:** the service currently starts with `npx prisma migrate deploy --schema server/prisma/schema.prisma && npm start`. This succeeded and found no pending migrations, but it means future migrations can apply automatically on restart. Change the Render start command to `npm start`; run `npm run db:migrate` separately after an approved backup and migration review. The Render integration available for this release did not expose a start-command update action, so this one dashboard setting remains manual.
+- [ ] Configure Resend with a verified sender domain, `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `APP_BASE_URL`; then test a real password-reset email. Password-reset code is present, but sending is disabled until those values are configured.
+- [ ] Configure a separate production Telegram bot token and webhook only if production Telegram reminders are wanted. Staging bot credentials must not be reused in production.
+- [ ] Confirm the final production service name/URL branding; the existing Render hostname still contains `flowmoney-app`.
 
-## 2. Code and infrastructure gates
+## 3. Security, data and rollback
 
-- [ ] All required GitHub checks pass on the exact release commit.
-- [ ] Production dependency audits show no high or critical runtime vulnerabilities in either server or client workspaces.
-- [ ] Prisma schema validation, client generation, migration rehearsal, build and integration tests pass.
-- [ ] Render Node.js runtime matches the repository `.node-version`.
-- [ ] Production `/api/health` checks PostgreSQL readiness, not just Express process liveness.
-- [ ] The production Blueprint keeps migrations manual; do not add automatic production migrations to the build or start command.
-- [ ] Database access remains backend-only; no Supabase service-role or database secret is exposed to the browser.
+- [x] The old Supabase database was confirmed empty in its legacy tables and paused again.
+- [x] A pre-release Neon snapshot exists, and the production branch is a separate copy of the validated staging dataset.
+- [x] Production migration history has 16 applied migrations, 0 incomplete migrations and 0 rolled-back migrations at release time.
+- [x] Database credentials remain server-side; do not expose them in the browser or repository.
+- [ ] Before the next production migration, create a fresh Neon snapshot and verify the restore procedure.
+- [ ] Keep the previous Render deploy ID and the old paused Supabase project available until the first production sign-in and household acceptance are confirmed.
+- [ ] Never assume that rolling back application code reverses a database migration. For a database rollback, stop writes and use the verified snapshot/restore procedure.
 
-## 3. Migration and deployment sequence
+## 4. Post-release user acceptance
 
-1. Take and verify the production backup.
-2. Record the current production commit and deployment ID.
-3. Review the exact pending migration list and rehearse it once more.
-4. With explicit approval, run `npm run db:migrate` against production using the approved production environment.
-5. Verify migration history and database access controls.
-6. With explicit approval, deploy the reviewed application commit to the production service.
-7. Wait for Render's readiness probe to pass before declaring the release live.
+- [ ] Sign in at https://flowmoney-app.onrender.com/ with the existing account; verify historical data and balances.
+- [ ] Create a household invitation and accept it from a separate account/browser session.
+- [ ] Verify owner/member permissions, member attribution and personal-vs-household switching.
+- [ ] Revoke the second member and confirm shared data is no longer accessible while personal data remains accessible.
+- [ ] Verify one small income, expense, partial obligation payment, full payment and linked-expense reversal.
+- [ ] Check Russian/English settings and mobile layouts at 320px, 360px, 390px, 768px and desktop widths.
+- [ ] Confirm no Prisma, database or unhandled API errors appear in Render logs.
 
-Do not use a staging `DATABASE_URL` for a production migration. Do not copy credentials between environments.
+## 5. Staging and portfolio
 
-## 4. Post-deploy smoke tests
-
-- [ ] `/api/health` returns `status: ok` and `database: ok`.
-- [ ] Existing account login and session renewal work.
-- [ ] Dashboard and historical balances load correctly.
-- [ ] Create, edit and delete a test income and expense.
-- [ ] Categories, budgets, obligations and savings goals work.
-- [ ] Household owner/member permissions and immediate revocation work.
-- [ ] A third account cannot read another household's data.
-- [ ] Create a household invitation, open its web link in a separate browser session, sign in/register, preview it, and accept it.
-- [ ] No database connection, Prisma or unhandled API errors appear in Render logs.
-- [ ] Verify production data and balances were not altered by smoke tests; remove only explicitly created test records.
-
-## 5. Rollback
-
-- Redeploy the recorded previous application commit if the application release is unhealthy.
-- Do not assume a Prisma schema migration can be rolled back by deploying old code.
-- If a database rollback is required, stop writes and follow the verified backup restore procedure.
-- Never run an unreviewed destructive or reverse migration during an incident.
-
-## 6. Telegram workstream (implemented on staging; operational verification pending)
-
-The staging implementation includes signed Mini App authentication, account linking, household invite deep links, webhook handling, `/start`, `/help`, `/app`, read-only `/balance` and `/month`, opt-in payment reminders, and a reminder worker. PR #162 adds a 15-minute GitHub Actions schedule on the default branch; the workflow explicitly checks out `feature/household-collaboration` and uses staging credentials only. PR #170 adds a guard so the scheduled job cleanly skips until both staging secrets are configured.
-
-- [ ] Add repository Actions secrets `DATABASE_URL` pointing to the staging database and `TELEGRAM_BOT_TOKEN`. The latest pre-merge scheduled run failed because both were empty; PR #170 now prevents repeated failures while they remain absent. Never paste either secret into chat or use production values.
-- [ ] Run the workflow manually once after adding both secrets, confirm a successful worker result, then verify a real opted-in reminder in Telegram.
-- [ ] Manually test `/start`, `/help`, `/app`, `/balance`, `/month`, Mini App authentication and household access.
-- [ ] Before production, rotate/create a separate production bot token, configure the production webhook and BotFather Main Mini App URL only after explicit production approval.
-
-The reminder window tolerates delayed scheduled runs up to 60 minutes; idempotency prevents ordinary duplicate sends. Abrupt worker termination between claiming a reminder and sending it remains a reliability edge case to monitor. See `docs/TELEGRAM_MINI_APP.md` and `docs/TELEGRAM_REMINDERS.md`.
-
-## 7. Manual product QA
-
-Before inviting real users, manually test Russian and English at 320px, 360px, 390px, 768px and desktop widths. Cover keyboard navigation, dialogs, empty/error/success states, long labels and currency amounts, date filters, household invitation flows and cancellation of destructive actions.
+- [x] Staging remains available for safe testing at https://nummiox-staging.onrender.com/.
+- [x] nummioX is listed in the portfolio at https://purpleehead.github.io/portfolio/.
+- [ ] Keep the portfolio demo link clearly labeled as staging; production is the real household account and should not be presented with demo credentials.
