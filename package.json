@@ -24,6 +24,7 @@
   "overrides": {
     "@prisma/config": {
       "effect": "$effect"
-    }
+    },
+    "cross-spawn": "7.1.2"
   }
 }
