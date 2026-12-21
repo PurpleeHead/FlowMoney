@@ -5,70 +5,75 @@
 Staging is isolated from production and is the only environment used for feature-branch deployments.
 
 - Render web service: `nummiox-staging`
-- URL: `https://nummiox-staging.onrender.com`
+- URL: https://nummiox-staging.onrender.com
 - Render service ID: `srv-dbq6q26tlv9c73eooo7g`
 - Region / plan: Singapore / Free
 - Deploy branch: `feature/household-collaboration`
-- Auto-deploy: only after GitHub checks pass
-- Database: dedicated Supabase project `nummioX-staging-db`
-- Supabase project ref: `ygfzftyxgizeyrkgrfsx`
-- Supabase region: `ap-southeast-1`
-- PostgreSQL: 17.11
+- Auto-deploy: after GitHub checks pass
+- Node.js: `22.23.3`
+- Build: `npm ci && npm run db:generate && npm run db:migrate && npm run build`
+- Start: `npm start`
+- Health-check path: `/api/health`
 
-The Render service's `DATABASE_URL` is a secret that connects to the dedicated Supabase staging database through its pooler. Its value must remain in Render's environment settings; never commit it, print it in logs, or send it in chat. The staging JWT secret is independently generated in Render. `CLIENT_ORIGIN` must remain the staging URL.
+## Database
 
-The database is not a Render-managed PostgreSQL resource. The staging Blueprint therefore declares `DATABASE_URL` as a manual secret and does not provision a second database.
+The staging database is hosted on Neon (not Render Postgres and not the legacy Supabase staging project).
 
-## Build and migration behavior
+- Neon project: `nummiox-staging`
+- Project ID: `square-bonus-17146233`
+- Branch: `staging`
+- Branch ID: `br-falling-forest-bik2347a`
+- Database: `nummiox`
+- Region: `aws-ap-southeast-1`
+- PostgreSQL: 16
+- Plan: Free
 
-The staging Render build command is:
+Render has a `DATABASE_URL` secret configured for the service. The secret value is intentionally not exposed by the Render integration, so verify in the Render Dashboard that it points to the Neon project and staging branch above before changing or rotating it. Never print, commit, or send the connection string in chat.
 
-```sh
-npm ci && npm run db:generate && npm run db:migrate && npm run build
-```
+A read-only Neon audit on 21 December 2026 confirmed:
+- 16 Prisma migrations applied; zero incomplete or rolled-back migrations.
+- 25 public tables; Row Level Security is enabled on every table.
+- Existing staging data includes 1 user, 43 ledger expenses, 24 income entries and 10 obligations at the time of the audit.
 
-Prisma migrations run during the staging build. This is intentional for staging only. The production Blueprint does **not** run migrations automatically; production migrations require a separate backup, rehearsal and explicit approval.
+The app uses its authenticated Express API and Prisma for database access. Do not expose database credentials or add browser-side direct database access.
 
-The repository pins Node.js through `.node-version`. GitHub Actions reads the same file so CI and Render use the same runtime.
+## Deploy baseline — 21 December 2026
 
-## Database security boundary
+- Latest deployed application commit: `dd8da0c702cd277e0ee3151c6ee2863e795201b6`.
+- Render deploy: `dep-dc4pmug473hc739ttq00`, status `live`.
+- GitHub Actions validation/build/test checks for that commit completed successfully on 27 November 2026.
+- Render application logs on 21 December show the API listening on port 10000 and the Telegram webhook registering successfully. A non-fatal PostgreSQL SSL-mode compatibility warning is present.
+- The service restarted during the day; this is consistent with the Free service lifecycle. The last deploy itself remains Live.
 
-- All 21 application/public tables have Row Level Security enabled.
-- The browser does not access Supabase Data API tables directly.
-- `anon` and `authenticated` have no usage on the `public` schema and no direct table access.
-- Server-side `postgres` and privileged `service_role` access are preserved.
-- RLS is intentionally enabled without client policies because finance data is served through the authenticated Express API.
-- New application tables must enable RLS in their migration. CI checks this invariant.
-
-The dedicated staging database has twelve committed Prisma migrations in the current release baseline, including household access lockdown and foreign-key indexes. CI replays the committed migration history against ephemeral PostgreSQL 17 before a staging change can deploy.
+The successful CI run is not a substitute for current manual acceptance testing. Do not describe the app as production-released until the release checklist is complete.
 
 ## Authentication and account recovery
 
-- Login includes **Remember me**. When selected, the JWT lifetime is 30 days; otherwise it remains 7 days.
-- The token is still stored by the browser client. This is a longer-lived login session, not refresh-token rotation.
-- Password-reset request/confirmation endpoints are deployed. Email delivery remains disabled until `RESEND_API_KEY`, `RESEND_FROM_EMAIL` and `APP_BASE_URL` are configured on staging and a real mailbox reset is tested. See `docs/EMAIL_SETUP.md`.
+- Login includes **Remember me**: checked sessions receive a 30-day JWT; otherwise the default is 7 days.
+- Tokens remain browser-local; this is not refresh-token rotation.
+- Password-reset endpoints are implemented, but real email delivery is not configured/verified on staging. Configure a verified Resend sender and complete a real mailbox test before relying on password recovery.
+
+## Household access
+
+The app supports personal and shared household finance spaces, invitation links, member access and revocation. Test with two separate accounts and a third account before wider use. A member must retain access to their own personal space after joining a shared household.
 
 ## Telegram
 
-The staging code now includes the secure webhook, `/start`, `/help`, `/app`, read-only `/balance` and `/month` commands, and opt-in payment reminders. Keep the bot token in the Render secret `TELEGRAM_BOT_TOKEN`; never paste it into chat or commit it. Configure BotFather's staging Main Mini App URL only after verifying the staging URL inside Telegram.
+Staging code includes the webhook, `/start`, `/help`, `/app`, read-only `/balance` and `/month` commands, plus opt-in payment reminders. The Render service has Telegram-related environment-variable names configured, but automated reminder delivery through the GitHub Actions worker is a separate workflow and must be manually verified with staging-only repository secrets. Do not use production bot credentials in staging.
 
-The one-shot reminder worker is implemented. Automated scheduling uses the GitHub Actions workflow proposed in PR #162, which must be merged into the repository default branch and requires repository Actions secrets `DATABASE_URL` (staging database only) and `TELEGRAM_BOT_TOKEN`. Until that setup is completed and a scheduled/manual workflow run succeeds, saved reminder preferences do not guarantee automatic delivery.
+## Required manual acceptance before calling staging ready for daily use
 
-## Latest staging changes
+- [ ] Register/login and sign out/in again.
+- [ ] Create, edit and delete income and expenses.
+- [ ] Check dashboard totals and date/period filters against the ledger.
+- [ ] Pay an obligation partially; verify the remaining amount and status.
+- [ ] Pay the remaining amount in full; verify the obligation closes exactly once.
+- [ ] Delete a linked payment expense; verify the obligation and debt balances are restored.
+- [ ] Increase and decrease a debt balance; verify transaction history and non-negative balance validation.
+- [ ] Test household invitation, acceptance, personal/family space switching and revocation with separate accounts.
+- [ ] Verify a third account cannot access another household's records.
+- [ ] Test Russian and English, mobile widths (320/360/390/768px) and desktop.
+- [ ] Test keyboard navigation, dialogs, confirmation/cancel flows and long amounts.
+- [ ] Confirm backup/export and data recovery expectations before entering irreplaceable financial history.
 
-- PR #175 (`780ca370193266bd04ea73344452f5769b8a681e`) is merged into `feature/household-collaboration`: received income can be cancelled and restored, and newly created income sources are ordered first. Post-merge CI passed; Render deploy `dep-dc37milbedkc73dc8t8g` for commit `ba5ad3b7c5d2f77eac957565a33e826dbdd7630a` is Live (25 November 2026).
-
-## Staging verification
-
-- [ ] Render deployment is `live` and its `/api/health` readiness probe confirms PostgreSQL connectivity.
-- [ ] Prisma migrations are all applied with no failed or rolled-back entries.
-- [ ] Registration and email/password login work.
-- [ ] Income, expenses, categories, budgets, obligations and savings goals can be created, edited and deleted.
-- [ ] Household invitation, acceptance, profile attribution and immediate revocation work.
-- [ ] A third account cannot read or mutate another household's records.
-- [ ] Russian and English copy is correct.
-- [ ] Manual responsive QA covers 320px, 360px, 390px, 768px and desktop.
-- [ ] Keyboard navigation, dialogs, focus indicators and cancel/confirm paths work.
-- [ ] Telegram-specific login and invite deep links are tested after BotFather setup.
-
-No production service, production database or production migration is part of staging verification.
+No production service, production database, production secret, production migration or production deploy is part of staging work.
