@@ -19,7 +19,8 @@
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
-    "effect": "3.22.1"
+    "effect": "3.22.1",
+    "prisma": "^7.10.1"
   },
   "overrides": {
     "@prisma/config": {
