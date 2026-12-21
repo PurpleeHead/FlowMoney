@@ -2,9 +2,10 @@
 
 A personal and family finance tracker focused on **RUB income, expenses and mandatory payments**.
 
-**Release tracking:** [nummioX 1.0 production candidate — Draft PR #140](https://github.com/PurpleeHead/FlowMoney/pull/140)  
+**Release:** nummioX 1.0 deployed · [release PR #140](https://github.com/PurpleeHead/FlowMoney/pull/140) · [production database/config fix PR #183](https://github.com/PurpleeHead/FlowMoney/pull/183)  
 **Telegram bot:** [@nummioX_bot](https://t.me/nummioX_bot) · [Mini App setup](docs/TELEGRAM_MINI_APP.md) · [Payment reminders](docs/TELEGRAM_REMINDERS.md)  
-**Current staging demo:** https://nummiox-staging.onrender.com/  
+**Production app:** https://flowmoney-app.onrender.com/  
+**Staging demo:** https://nummiox-staging.onrender.com/  
 **Staging API health:** https://nummiox-staging.onrender.com/api/health
 
 ## Product scope
@@ -86,8 +87,8 @@ The backup is stored outside the repository in `%USERPROFILE%\FlowMoneyBackups`.
 - `npm run db:migrate` applies only committed migrations using `prisma migrate deploy`.
 - `npm run db:migrate:dev` is for intentionally creating new migrations during development.
 - The personal-finance migration is additive. Existing Exchange, Expense and Receipt tables are retained; no legacy rows are deleted.
-- Before any production migration, create and verify a database backup and obtain explicit approval. Do not run production migrations or deploy as part of ordinary feature development.
-- Render startup intentionally does not run database migrations. A production migration must be a separate, approved release step after staging verification.
+- Before any production migration, create and verify a database backup and obtain explicit approval. Do not run production migrations as part of ordinary feature development.
+- The current production Render start command still runs `prisma migrate deploy` at startup. The production database currently has 16 successful migrations and no pending migrations. Before the next schema release, change the Render start command to `npm start` and run `npm run db:migrate` as a separate, approved release step after staging verification.
 
 See [docs/PERSONAL_FINANCE_MIGRATION.md](docs/PERSONAL_FINANCE_MIGRATION.md) for migration and rollback notes. The current npm audit snapshot and dependency remediation plan are in [docs/DEPENDENCY_SECURITY.md](docs/DEPENDENCY_SECURITY.md).
 
@@ -113,4 +114,4 @@ Workflow: `.github/workflows/ci.yml`.
 
 This is a manual household bookkeeping tool, not a bank integration or payment processor. Personal records are scoped to the authenticated account; shared records are scoped to the household and the caller's active membership. Household profiles provide transaction attribution, while each invited household member signs in with their own account. Email-based password recovery is implemented with one-time, 30-minute reset links and session revocation. Sending is disabled until Resend is configured with a verified sender domain. See [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) for setup instructions. Email verification and multi-factor authentication remain future work.
 
-The production service and `main` branch are not changed by this feature branch. Review and explicit approval are required before merge, deployment or production database migration.
+The production service is live at https://flowmoney-app.onrender.com/. Keep production and staging databases separate, and take a verified backup before any future schema migration or destructive data change.
