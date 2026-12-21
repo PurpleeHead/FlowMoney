@@ -2,28 +2,26 @@
 
 Production remains a separate, explicitly approved release. Staging merges and deployments do not authorize a merge to `main`, a production migration, or a production deploy.
 
-## 0. Verified staging baseline — 21 November 2026
+## 0. Current staging baseline — 21 December 2026
 
-The following items are verified on staging only. They do not certify or authorize production changes.
+This is a read-only status snapshot. Staging readiness does not authorize production changes.
 
-- [x] Latest staging application runtime commit `4f24bc9bf427064f1f35ca8515a52a64f9e6c894` is deployed and Live on Render deploy `dep-dc0gn6uc6qcc73bij5ig`. It includes the Telegram reminder foreign-key index, password-reset URL safety checks, referrer protection, the Prisma Effect security patch, Telegram webhook/commands/reminders, household collaboration and mobile navigation.
-- [x] Render uses Node.js 22.23.3 from `.node-version`; staging service `nummiox-staging` is on the Free plan in Singapore.
-- [x] Prisma 7.10.1 client generation and all 12 committed migrations complete in CI against ephemeral PostgreSQL 17; the 12th migration was also applied successfully to staging.
-- [x] The staging health probe runs a real PostgreSQL query through the runtime Prisma adapter; the latest Render deployment for the release commit is `live`.
-- [x] Full CI passed for staging commit `1807a6d1956ae08e3deee7e8e762fd62e021863c`, including high/critical dependency audit, Prisma validation/generation, migration replay, server/client builds and tests, and PowerShell syntax validation.
-- [x] Full repository and Render build dependency audits report zero vulnerabilities. Prisma 7.10.1 remains in place; its transitive `effect` dependency is pinned to patched `3.22.1`. CI now fails on high and critical findings across development/build tooling as well as runtime dependencies.
-- [x] RLS is enabled on all 21 public application tables. Supabase's `RLS Enabled No Policy` advisor notices are expected for this backend-only Prisma architecture: live catalog checks confirm `anon` and `authenticated` have no `USAGE` on `public` and no SELECT access to application tables; only the backend database roles can access them.
-- [x] All 12 identified foreign-key indexes are present, including `TelegramReminderDelivery.occurrenceId` from PR #174. The staging Supabase advisor now reports no unindexed foreign keys. It still lists 21 unused indexes; this is informational on a low-volume staging database, so none were removed.
-- [x] Household integration tests cover email/password accounts, shared finance access, third-account isolation, one-time invitations, concurrent profile assignment and immediate revocation.
-- [x] Password recovery backend is deployed to staging: single-use 30-minute tokens, hashed storage, session invalidation, enumeration-safe responses, rate limits, token removal from the browser URL and a global `no-referrer` policy. Password-reset email delivery requires Resend credentials plus an explicit valid `APP_BASE_URL` (HTTPS in production); it fails closed if that URL is missing or invalid. Email delivery remains disabled until Resend is configured and a real mailbox test succeeds.
-- [x] Login now offers **Remember me**: checked sessions receive a 30-day JWT; unchecked sessions retain the 7-day default. Tokens remain browser-local and this is not refresh-token rotation.
-- [x] Obligation categories accept custom user-entered values and reuse saved values as future suggestions.
-- [x] Telegram webhook, `/start`, `/help`, `/app`, read-only `/balance` and `/month`, and opt-in due-obligation reminder worker are implemented on staging. PR #162 is merged to the default branch; its 15-minute GitHub Actions workflow checks out the staging branch. The latest scheduled run failed because repository Actions secrets `DATABASE_URL` and `TELEGRAM_BOT_TOKEN` are not configured. PR #170 was merged to `main` on 21 November 2026 (merge commit `0bbce8d39ecec3867d26390de484e90690910e14`); the workflow now skips the worker until both staging secrets are configured.
-- [x] Browser household invitations use secure web links; Telegram deep links remain optional.
+- [x] Staging Render service `nummiox-staging` is configured on `feature/household-collaboration`, Singapore / Free, Node.js 22.23.3. Service ID: `srv-dbq6q26tlv9c73eooo7g`.
+- [x] Latest application commit deployed before this documentation refresh: `dd8da0c702cd277e0ee3151c6ee2863e795201b6`; Render deploy `dep-dc4pmug473hc739ttq00` is `live`. A documentation-only staging commit `ca08a5a99db8b0cd9bcedb219b27dd03c8b36e2e` now refreshes the staging guide; its CI/deploy must complete separately.
+- [x] GitHub Actions validation/build/test checks for application commit `dd8da0c702cd277e0ee3151c6ee2863e795201b6` completed successfully on 27 November 2026.
+- [x] Neon staging project `nummiox-staging` (project `square-bonus-17146233`), branch `staging` (`br-falling-forest-bik2347a`), database `nummiox`, AWS ap-southeast-1, PostgreSQL 16, Free plan is present and ready.
+- [x] Read-only Neon catalog audit on 21 December confirms 16 applied Prisma migrations, zero incomplete/rolled-back migrations, and RLS enabled on all 25 public tables.
+- [x] Staging data is present in Neon: 1 user, 43 ledger expenses, 24 income entries and 10 obligations at the time of the audit.
+- [x] Render contains the `DATABASE_URL` environment-variable key. Its secret value is not exposed by the integration; confirm in the Render Dashboard that it points to the Neon staging project/branch above before changing or rotating it.
+- [x] Render application logs on 21 December show successful API startup and Telegram webhook registration. A PostgreSQL SSL-mode compatibility warning is non-fatal. The health-check path is configured as `/api/health`; a fresh external request was not independently confirmed in this audit.
+- [ ] Manual product acceptance is still required: finance CRUD, dashboard arithmetic, partial/full debt and obligation payments, reversal on delete, personal/family spaces, third-account isolation, mobile/desktop RU/EN, accessibility and confirmation/cancel flows.
+- [ ] Staging password-reset email is not operationally verified; configure Resend sender credentials and complete a real mailbox test.
+- [ ] Telegram reminder delivery through the GitHub Actions worker is not operationally verified; add staging-only repository secrets, run the worker manually and confirm a real opted-in reminder.
+- [ ] Confirm backup/export and restore expectations before relying on staging for irreplaceable financial history.
 
-**Still required before production:** manual visual and two-account QA in RU/EN, Resend domain verification and a real mailbox password-reset test (including `APP_BASE_URL`), staging Telegram Actions secrets and a successful real reminder delivery, Telegram Mini App manual testing, production database/provider and secret separation verification, a verified production backup/restore rehearsal, and explicit approval for production migration/deploy. PR #170 is already merged to `main`; this does not authorize the production application release.
+**Production remains blocked and untouched.** The current production Render service is still the legacy `flowmoney-app` service on branch `review/pr-3-fix`; its start command runs `prisma migrate deploy`. Reconfirm and correct the production migration strategy only after an approved release plan. Do not merge the draft release PR, run production migrations, change production secrets/settings, or deploy production without separate explicit approval.
 
----
+
 ## 1. Before production access is changed
 
 - [ ] Confirm the production Render service, branch, region and current deployment.
