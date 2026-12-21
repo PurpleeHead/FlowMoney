@@ -7,8 +7,9 @@ Production remains a separate, explicitly approved release. Staging merges and d
 This is a read-only status snapshot. Staging readiness does not authorize production changes.
 
 - [x] Staging Render service `nummiox-staging` is configured on `feature/household-collaboration`, Singapore / Free, Node.js 22.23.3. Service ID: `srv-dbq6q26tlv9c73eooo7g`.
-- [x] Latest application commit deployed before this documentation refresh: `dd8da0c702cd277e0ee3151c6ee2863e795201b6`; Render deploy `dep-dc4pmug473hc739ttq00` is `live`. A documentation-only staging commit `ca08a5a99db8b0cd9bcedb219b27dd03c8b36e2e` now refreshes the staging guide; its CI/deploy must complete separately.
-- [x] GitHub Actions validation/build/test checks for application commit `dd8da0c702cd277e0ee3151c6ee2863e795201b6` completed successfully on 27 November 2026.
+- [x] Application/security commit `f8336bbdf37362089775928820c5d2e32b54e826` is deployed to staging as Render deploy `dep-dckkar0473hc73e9ekbg` (`live`). A subsequent documentation-only commit `75d96e20fcec5a54244cd121de5df991f394d3f8` updates the Neon database access guide; the latest CI for that documentation commit was still running at the time of this checklist refresh.
+- [x] GitHub Actions validation/build/test checks for application commit `f8336bbdf37362089775928820c5d2e32b54e826` completed successfully on 21 December 2026, including npm audit, Prisma validation/generation, PostgreSQL migration replay, server/client builds and tests.
+- [ ] Confirm the CI run for documentation commit `75d96e20fcec5a54244cd121de5df991f394d3f8` has completed successfully.
 - [x] Neon staging project `nummiox-staging` (project `square-bonus-17146233`), branch `staging` (`br-falling-forest-bik2347a`), database `nummiox`, AWS ap-southeast-1, PostgreSQL 16, Free plan is present and ready.
 - [x] Read-only Neon catalog audit on 21 December confirms 16 applied Prisma migrations, zero incomplete/rolled-back migrations, and RLS enabled on all 25 public tables.
 - [x] Staging data is present in Neon: 1 user, 43 ledger expenses, 24 income entries and 10 obligations at the time of the audit.
@@ -19,7 +20,7 @@ This is a read-only status snapshot. Staging readiness does not authorize produc
 - [ ] Telegram reminder delivery through the GitHub Actions worker is not operationally verified; add staging-only repository secrets, run the worker manually and confirm a real opted-in reminder.
 - [ ] Confirm backup/export and restore expectations before relying on staging for irreplaceable financial history.
 
-**Production remains blocked and untouched.** The current production Render service is still the legacy `flowmoney-app` service on branch `review/pr-3-fix`; its start command runs `prisma migrate deploy`. Reconfirm and correct the production migration strategy only after an approved release plan. Do not merge the draft release PR, run production migrations, change production secrets/settings, or deploy production without separate explicit approval.
+**Production remains blocked and untouched.** The current production Render service was last identified as the legacy `flowmoney-app` service on branch `review/pr-3-fix`; its start command runs `prisma migrate deploy`. Reconfirm the live service configuration before any approved release plan. Do not merge the draft release PR, run production migrations, change production secrets/settings, or deploy production without separate explicit approval.
 
 
 ## 1. Before production access is changed
