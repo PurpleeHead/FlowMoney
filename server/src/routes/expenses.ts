@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { prisma } from '../services/prisma.js';
 import { auth } from '../middleware/auth.js';
 import type { AuthedRequest } from '../types.js';
-import { calculateExpenseRub, calculateObservedVndPerRub, calculateObservedVndPerUsdt, calculateRubPerUsdt } from '../lib/money.js';
 
 const router = Router();
 router.use(auth);
@@ -49,7 +48,7 @@ router.post('/', async (req: AuthedRequest, res, next) => {
     const [exchanges, previousPurchases] = await Promise.all([
       prisma.exchange.findMany({
         where: { userId, createdAt: { lte: expenseDate } },
-        select: { mode: true, rubSpent: true, usdtReceived: true, vndReceived: true, planningVndPerUsdt: true, targetVndEquivalent: true },
+        select: { rubSpent: true, usdtReceived: true, vndReceived: true },
       }),
       prisma.expense.findMany({
         where: {
@@ -61,47 +60,35 @@ router.post('/', async (req: AuthedRequest, res, next) => {
       }),
     ]);
 
-    const historicalRubPerUsdt = calculateRubPerUsdt(
-      exchanges.map(x => ({ rubSpent: Number(x.rubSpent), usdtReceived: Number(x.usdtReceived) }))
-    );
+    const rubSpent = exchanges.reduce((sum, x) => sum + Number(x.rubSpent), 0);
+    const usdtReceived = exchanges.reduce((sum, x) => sum + Number(x.usdtReceived), 0);
+    const historicalRubPerUsdt = usdtReceived > 0 ? rubSpent / usdtReceived : null;
 
-    // Prefer actual card purchases. If none exist yet, use only exchanges with an actual recorded VND outcome.
-    const observedVndPerUsdt = calculateObservedVndPerUsdt(
-      previousPurchases.map(x => ({ amountVnd: Number(x.amountVnd), usdtCharged: Number(x.usdtCharged) }))
-    );
-    const vndExchanges = exchanges.filter(x => x.mode === 'RUB_USDT_VND' && x.usdtReceived != null && x.vndReceived != null);
-    const exchangeVnd = vndExchanges.reduce((sum, x) => sum + Number(x.vndReceived), 0);
-    const exchangeUsdt = vndExchanges.reduce((sum, x) => sum + Number(x.usdtReceived), 0);
-    const plannedExchanges = exchanges.filter(x => x.mode === 'RUB_USDT_VND' && x.vndReceived == null && x.usdtReceived != null && x.planningVndPerUsdt != null);
-    const plannedUsdt = plannedExchanges.reduce((sum, x) => sum + Number(x.usdtReceived), 0);
-    const planningVndPerUsdt = plannedUsdt > 0
-      ? plannedExchanges.reduce((sum, x) => sum + Number(x.usdtReceived) * Number(x.planningVndPerUsdt), 0) / plannedUsdt
+    const vndExchanges = exchanges.filter(x => x.vndReceived != null);
+    const vndExchangeRub = vndExchanges.reduce((sum, x) => sum + Number(x.rubSpent), 0);
+    const vndExchangeReceived = vndExchanges.reduce((sum, x) => sum + Number(x.vndReceived), 0);
+    let historicalVndPerRub = vndExchangeRub > 0
+      ? vndExchangeReceived / vndExchangeRub
       : null;
-    const historicalVndPerUsdt = observedVndPerUsdt ??
-      (exchangeUsdt > 0 ? exchangeVnd / exchangeUsdt : planningVndPerUsdt);
 
-    const historicalVndPerRub = calculateObservedVndPerRub({
-      directExchanges: [
-        ...exchanges.filter(x => x.mode === 'RUB_VND' && x.vndReceived != null).map(x => ({ rubSpent: Number(x.rubSpent), vndReceived: Number(x.vndReceived) })),
-        ...exchanges.filter(x => x.mode === 'RUB_TARGET' && x.targetVndEquivalent != null).map(x => ({ rubSpent: Number(x.rubSpent), vndReceived: Number(x.targetVndEquivalent) })),
-      ],
-      actualVndExchanges: exchanges
-        .filter(x => x.mode !== 'RUB_VND' && x.vndReceived != null)
-        .map(x => ({ rubSpent: Number(x.rubSpent), vndReceived: Number(x.vndReceived) })),
-      cardPurchases: previousPurchases.map(x => ({
-        amountVnd: Number(x.amountVnd),
-        usdtCharged: Number(x.usdtCharged),
-      })),
-      rubPerUsdt: historicalRubPerUsdt,
-    });
+    if (historicalVndPerRub == null && historicalRubPerUsdt != null) {
+      const observedVnd = previousPurchases.reduce((sum, x) => sum + Number(x.amountVnd), 0);
+      const observedUsdt = previousPurchases.reduce((sum, x) => sum + Number(x.usdtCharged), 0);
+      if (observedUsdt > 0) {
+        historicalVndPerRub = (observedVnd / observedUsdt) / historicalRubPerUsdt;
+      }
+    }
 
-    // This is the same formula used by the client preview. Save the resulting RUB amount once.
-    const amountRub = calculateExpenseRub({
-      currency: input.currency,
-      amount: input.amount,
-      amountVnd: input.amountVnd,
-      usdtCharged: input.usdtCharged,
-    }, historicalRubPerUsdt, historicalVndPerUsdt, historicalVndPerRub);
+    let amountRub: number | null = null;
+    if (input.currency === 'RUB') {
+      amountRub = input.amount;
+    } else if (input.currency === 'USDT' && historicalRubPerUsdt != null) {
+      amountRub = input.amount * historicalRubPerUsdt;
+    } else if (input.currency === 'VND' && input.usdtCharged != null && historicalRubPerUsdt != null) {
+      amountRub = input.usdtCharged * historicalRubPerUsdt;
+    } else if (historicalVndPerRub != null && historicalVndPerRub > 0) {
+      amountRub = input.amountVnd / historicalVndPerRub;
+    }
 
     const record = await prisma.expense.create({
       data: {
@@ -132,96 +119,6 @@ router.get('/', async (req: AuthedRequest, res, next) => {
       take: 500,
     });
     res.json(records);
-  } catch (e) {
-    next(e);
-  }
-});
-
-
-router.patch('/:id', async (req: AuthedRequest, res, next) => {
-  try {
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ message: 'Check the expense name, amount, currency and category.' });
-      return;
-    }
-    const input = parsed.data;
-    const userId = req.user!.id;
-    const id = String(req.params.id);
-    const existing = await prisma.expense.findFirst({ where: { id, userId } });
-    if (!existing) {
-      res.status(404).json({ message: 'Expense not found.' });
-      return;
-    }
-    if (input.receiptId) {
-      const receipt = await prisma.receipt.findFirst({ where: { id: input.receiptId, userId } });
-      if (!receipt) {
-        res.status(400).json({ message: 'Receipt not found.' });
-        return;
-      }
-    }
-
-    const expenseDate = input.date ? new Date(input.date) : existing.date;
-    const [exchanges, otherPurchases] = await Promise.all([
-      prisma.exchange.findMany({
-        where: { userId, createdAt: { lte: expenseDate } },
-        select: { mode: true, rubSpent: true, usdtReceived: true, vndReceived: true, planningVndPerUsdt: true },
-      }),
-      prisma.expense.findMany({
-        where: { userId, id: { not: id }, date: { lte: expenseDate }, usdtCharged: { not: null } },
-        select: { amountVnd: true, usdtCharged: true },
-      }),
-    ]);
-    const rubPerUsdt = calculateRubPerUsdt(
-      exchanges.map(x => ({ rubSpent: Number(x.rubSpent), usdtReceived: Number(x.usdtReceived) }))
-    );
-    const observedVndPerUsdt = calculateObservedVndPerUsdt(
-      otherPurchases.map(x => ({ amountVnd: Number(x.amountVnd), usdtCharged: Number(x.usdtCharged) }))
-    );
-    const actualExchanges = exchanges.filter(x => x.mode !== 'RUB_VND' && x.usdtReceived != null && x.vndReceived != null);
-    const actualVnd = actualExchanges.reduce((sum, x) => sum + Number(x.vndReceived), 0);
-    const actualUsdt = actualExchanges.reduce((sum, x) => sum + Number(x.usdtReceived), 0);
-    const planned = exchanges.filter(x => x.mode !== 'RUB_VND' && x.usdtReceived != null && x.vndReceived == null && x.planningVndPerUsdt != null);
-    const plannedUsdt = planned.reduce((sum, x) => sum + Number(x.usdtReceived), 0);
-    const plannedRate = plannedUsdt > 0
-      ? planned.reduce((sum, x) => sum + Number(x.usdtReceived) * Number(x.planningVndPerUsdt), 0) / plannedUsdt
-      : null;
-    const vndPerUsdt = observedVndPerUsdt ?? (actualUsdt > 0 ? actualVnd / actualUsdt : plannedRate);
-    const vndPerRub = calculateObservedVndPerRub({
-      directExchanges: exchanges.filter(x => x.mode === 'RUB_VND' && x.vndReceived != null)
-        .map(x => ({ rubSpent: Number(x.rubSpent), vndReceived: Number(x.vndReceived) })),
-      actualVndExchanges: exchanges.filter(x => x.mode !== 'RUB_VND' && x.vndReceived != null)
-        .map(x => ({ rubSpent: Number(x.rubSpent), vndReceived: Number(x.vndReceived) })),
-      cardPurchases: otherPurchases.map(x => ({ amountVnd: Number(x.amountVnd), usdtCharged: Number(x.usdtCharged) })),
-      rubPerUsdt,
-    });
-    const amountRub = calculateExpenseRub({
-      currency: input.currency,
-      amount: input.amount,
-      amountVnd: input.amountVnd,
-      usdtCharged: input.usdtCharged,
-    }, rubPerUsdt, vndPerUsdt, vndPerRub);
-
-    const result = await prisma.expense.updateMany({
-      where: { id, userId },
-      data: {
-        title: input.title,
-        category: input.category,
-        amount: input.amount,
-        currency: input.currency,
-        amountVnd: input.amountVnd,
-        amountRub,
-        usdtCharged: input.usdtCharged ?? null,
-        date: expenseDate,
-        receiptId: input.receiptId ?? existing.receiptId,
-      },
-    });
-    if (!result.count) {
-      res.status(404).json({ message: 'Expense not found.' });
-      return;
-    }
-    const updated = await prisma.expense.findFirst({ where: { id, userId } });
-    res.json(updated);
   } catch (e) {
     next(e);
   }
