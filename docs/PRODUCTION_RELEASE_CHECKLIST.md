@@ -4,7 +4,7 @@ Last updated: 21 December 2026.
 
 ## 0. Production release status
 
-<badge>Production live</badge>
+**Production: LIVE**
 
 - [x] Release PR #140 merged into `main`.
 - [x] Production configuration fix PR #183 merged into `main`; CI passed.
