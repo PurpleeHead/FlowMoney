@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateActualBalance, calculateCoverage, calculateForecastBalance, calculateObligationPeriodTotals, generateOccurrences } from './personalFinance.js';
+import { calculateActualBalance, calculateCoverage, calculateForecastBalance, calculateObligationPeriodTotals, generateOccurrences, obligationDueDate } from './personalFinance.js';
 
 const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
 const keys = (values: Date[]) => values.map(value => value.toISOString().slice(0, 10));
@@ -12,6 +12,13 @@ test('daily recurrence includes both boundaries', () => {
 test('one-time recurrence uses the original start date, not the forecast window start', () => {
   assert.deepEqual(keys(generateOccurrences('ONCE', {}, date('2026-11-01'), date('2026-11-30'), date('2026-11-06'))), ['2026-11-06']);
   assert.deepEqual(keys(generateOccurrences('ONCE', {}, date('2026-11-07'), date('2026-11-30'), date('2026-11-06'))), []);
+});
+
+
+test('one-time obligation is due on its end date, not the start of its period', () => {
+  assert.equal(keys([obligationDueDate('ONCE', date('2026-12-01'), date('2027-01-01'))])[0], '2027-01-01');
+  assert.equal(keys([obligationDueDate('ONCE', date('2026-12-01'), null)])[0], '2026-12-01');
+  assert.equal(keys([obligationDueDate('MONTHLY', date('2026-12-01'), date('2027-01-01'))])[0], '2026-12-01');
 });
 
 test('weekly recurrence supports a two-week interval and selected weekdays', () => {
