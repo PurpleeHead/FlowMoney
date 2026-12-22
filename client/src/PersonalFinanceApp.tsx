@@ -977,6 +977,7 @@ export default function PersonalFinanceApp() {
                 <button className="pf-button small primary" disabled={busy} onClick={() => markPaidFully(item.id, Math.max(0, Number(item.plannedAmount) - Number(item.actualAmount ?? 0)))}>{lang === 'ru' ? 'Оплатить полностью' : 'Pay in full'}</button>
               </>}
               <button className="pf-delete" title={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} aria-label={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} disabled={busy} onClick={() => deleteObligation(item.obligation.id)}>×</button>
+              <button className="pf-delete" title={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} aria-label={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} disabled={busy} onClick={() => deleteObligation(item.obligation.id)}>×</button>
             </div>)}
           </div> : <p className="pf-empty">{lang === 'ru' ? 'На этот месяц обязательные платежи не запланированы.' : 'No required payments are scheduled for this month.'}</p>}
           {monthObligations.length > 8 && <button className="pf-button ghost" onClick={() => setTab('obligations')}>{lang === 'ru' ? 'Показать все платежи' : 'Show all payments'}</button>}
