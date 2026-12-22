@@ -124,9 +124,15 @@ async function createObligationOccurrences(obligation: {
   id: string; userId: string; amount: unknown; recurrence: string;
   recurrenceConfig: unknown; startDate: Date; endDate: Date | null;
 }, from: Date, to: Date, today: Date) {
+  // A one-time obligation is due on its deadline (endDate), not on the
+  // beginning of its active period (startDate). If no deadline is supplied,
+  // the start date remains the due date.
+  const anchorDate = obligation.recurrence === 'ONCE'
+    ? (obligation.endDate ?? obligation.startDate)
+    : obligation.startDate;
   const end = obligation.endDate && obligation.endDate < to ? obligation.endDate : to;
   if (end < from) return;
-  const dates = generateOccurrences(obligation.recurrence as Recurrence, (obligation.recurrenceConfig ?? {}) as RecurrenceConfig, from, end, obligation.startDate);
+  const dates = generateOccurrences(obligation.recurrence as Recurrence, (obligation.recurrenceConfig ?? {}) as RecurrenceConfig, from, end, anchorDate);
   if (!dates.length) return;
   await prisma.obligationOccurrence.createMany({
     data: dates.map(dueDate => ({
@@ -670,18 +676,24 @@ router.patch('/obligations/:id', async (req: AuthedRequest, res, next) => {
     const scheduleChanged = ['amount', 'recurrence', 'recurrenceConfig', 'startDate', 'endDate', 'memberId'].some(key => key in input);
     const reactivated = input.isActive === true && !existing.isActive;
     if (input.isActive === false) {
-      // Remove only unpaid generated future rows; paid history and manually skipped rows stay intact.
+      // Remove unpaid generated rows; completed payments and manually skipped history stay intact.
       await prisma.obligationOccurrence.deleteMany({
-        where: { obligationId: String(req.params.id), userId, status: { in: ['UPCOMING', 'OVERDUE'] }, dueDate: { gte: today } },
+        where: { obligationId: String(req.params.id), userId, status: { in: ['UPCOMING', 'OVERDUE', 'PARTIAL'] } },
       });
     } else if (scheduleChanged || reactivated) {
+      // Rebuild every unpaid occurrence, including already-overdue rows. Keeping an
+      // old overdue row is what made date edits appear to have no effect.
       await prisma.obligationOccurrence.deleteMany({
-        where: { obligationId: String(req.params.id), userId, status: { in: ['UPCOMING', 'OVERDUE'] }, dueDate: { gte: today } },
+        where: { obligationId: String(req.params.id), userId, status: { in: ['UPCOMING', 'OVERDUE', 'PARTIAL'] } },
       });
       const updatedObligation = await prisma.obligation.findFirst({ where: { id: String(req.params.id), userId } });
       if (updatedObligation?.isActive) {
         const horizon = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 4, 0));
-        await createObligationOccurrences(updatedObligation, today, horizon, today);
+        const generationFrom = updatedObligation.recurrence === 'ONCE' ? updatedObligation.startDate : today;
+        const generationTo = updatedObligation.recurrence === 'ONCE' && updatedObligation.endDate && updatedObligation.endDate > horizon
+          ? updatedObligation.endDate
+          : horizon;
+        await createObligationOccurrences(updatedObligation, generationFrom, generationTo, today);
       }
     }
     return res.json(await prisma.obligation.findFirst({ where: { id: String(req.params.id), userId } }));
