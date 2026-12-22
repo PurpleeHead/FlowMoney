@@ -699,11 +699,40 @@ router.patch('/obligations/:id', async (req: AuthedRequest, res, next) => {
 });
 router.delete('/obligations/:id', async (req: AuthedRequest, res, next) => {
   try {
-    const userId = uid(req);
-    const result = await prisma.obligation.updateMany({ where: { id: String(req.params.id), userId }, data: { isActive: false } });
-    if (!result.count) return res.status(404).json({ message: 'Obligation not found.' });
-    const today = await userToday(userId);
-    await prisma.obligationOccurrence.deleteMany({ where: { obligationId: String(req.params.id), userId, status: { in: ['UPCOMING', 'OVERDUE'] }, dueDate: { gte: today } } });
+    const userId = uid(req), id = String(req.params.id);
+    const deleted = await prisma.$transaction(async tx => {
+      const obligation = await tx.obligation.findFirst({
+        where: { id, userId },
+        include: { occurrences: { include: { expense: { select: { id: true } }, payments: { select: { expenseId: true } } } } },
+      });
+      if (!obligation) return false;
+
+      // Remove all generated occurrences and all cash expenses created by their payments.
+      const expenseIds = [...new Set(obligation.occurrences.flatMap(occurrence => [
+        occurrence.expense?.id,
+        ...occurrence.payments.map(payment => payment.expenseId),
+      ]).filter((value): value is string => Boolean(value)))];
+
+      if (expenseIds.length) {
+        const linkedDebtPayments = await tx.debtTransaction.findMany({
+          where: { userId, expenseId: { in: expenseIds }, type: 'PAYMENT' },
+        });
+        for (const payment of linkedDebtPayments) {
+          const restored = await tx.debt.updateMany({
+            where: { id: payment.debtId, userId },
+            data: { remainingAmount: { increment: -Number(payment.balanceChange) } },
+          });
+          if (!restored.count) throw new Error('A linked debt could not be restored; obligation deletion was cancelled.');
+          await tx.debtTransaction.delete({ where: { id: payment.id } });
+        }
+        await tx.ledgerExpense.deleteMany({ where: { userId, id: { in: expenseIds } } });
+      }
+
+      await tx.obligation.delete({ where: { id } });
+      return true;
+    }, { isolationLevel: 'Serializable' });
+
+    if (!deleted) return res.status(404).json({ message: 'Obligation not found.' });
     return res.status(204).end();
   } catch (error) { return next(error); }
 });
