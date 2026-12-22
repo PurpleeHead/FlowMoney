@@ -9,6 +9,11 @@ export type RecurrenceConfig = {
   month?: number;
 };
 
+/** One-time obligations are due at the end of their configured period. */
+export function obligationDueDate(recurrence: Recurrence, startDate: Date, endDate: Date | null): Date {
+  return dateOnly(recurrence === 'ONCE' && endDate ? endDate : startDate);
+}
+
 const pad = (value: number) => String(value).padStart(2, '0');
 const dateKey = (date: Date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 const daysInMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
