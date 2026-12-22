@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../services/prisma.js';
 import { auth } from '../middleware/auth.js';
 import type { AuthedRequest } from '../types.js';
-import { calculateObligationPeriodTotals, generateOccurrences, type Recurrence, type RecurrenceConfig } from '../services/personalFinance.js';
+import { calculateObligationPeriodTotals, generateOccurrences, obligationDueDate, type Recurrence, type RecurrenceConfig } from '../services/personalFinance.js';
 
 const router = Router();
 router.use(auth);
@@ -127,9 +127,7 @@ async function createObligationOccurrences(obligation: {
   // A one-time obligation is due on its deadline (endDate), not on the
   // beginning of its active period (startDate). If no deadline is supplied,
   // the start date remains the due date.
-  const anchorDate = obligation.recurrence === 'ONCE'
-    ? (obligation.endDate ?? obligation.startDate)
-    : obligation.startDate;
+  const anchorDate = obligationDueDate(obligation.recurrence as Recurrence, obligation.startDate, obligation.endDate);
   const end = obligation.endDate && obligation.endDate < to ? obligation.endDate : to;
   if (end < from) return;
   const dates = generateOccurrences(obligation.recurrence as Recurrence, (obligation.recurrenceConfig ?? {}) as RecurrenceConfig, from, end, anchorDate);
