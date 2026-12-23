@@ -618,10 +618,16 @@ test('authentication works and household records stay isolated between accounts'
       amount: 300, date: beforeOpeningDate.toISOString().slice(0, 10), reason: 'Before accounting start',
     }, first.token);
     assert.equal(beforeOpeningAdjustment.status, 201);
+    const balanceAfterOpeningDateAdjustment = await get('/api/personal-finance/dashboard', first.token);
+    assert.equal(Number((await balanceAfterOpeningDateAdjustment.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'an adjustment before the accounting start date must not change the live balance');
     const futureSharedAdjustment = await post('/api/personal-finance/balance-adjustments', {
       amount: 500, date: futureDate, reason: 'Future shared correction',
     }, first.token);
     assert.equal(futureSharedAdjustment.status, 201);
+    const balanceAfterFutureSharedAdjustment = await get('/api/personal-finance/dashboard', first.token);
+    assert.equal(Number((await balanceAfterFutureSharedAdjustment.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'a future shared adjustment must not change the live balance');
     const futureMemberAdjustment = await post('/api/personal-finance/balance-adjustments', {
       amount: 200, date: futureDate, reason: 'Future member correction', memberId: member.id,
     }, first.token);
