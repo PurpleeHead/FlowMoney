@@ -2,10 +2,10 @@
 
 A personal and family finance tracker focused on **RUB income, expenses and mandatory payments**.
 
-**Current implementation:** [Pull Request #104](https://github.com/PurpleeHead/FlowMoney/pull/104)  
-**Telegram bot:** [@nummioX_bot](https://t.me/nummioX_bot) · [Mini App setup](docs/TELEGRAM_MINI_APP.md)  
-**Production demo (legacy build until approved release):** https://purpleehead.github.io/FlowMoney/  
-**Backend health:** https://flowmoney-app.onrender.com/api/health
+**Release tracking:** [nummioX 1.0 production candidate — Draft PR #140](https://github.com/PurpleeHead/FlowMoney/pull/140)  
+**Telegram bot:** [@nummioX_bot](https://t.me/nummioX_bot) · [Mini App setup](docs/TELEGRAM_MINI_APP.md) · [Payment reminders](docs/TELEGRAM_REMINDERS.md)  
+**Current staging demo:** https://nummiox-staging.onrender.com/  
+**Staging API health:** https://nummiox-staging.onrender.com/api/health
 
 ## Product scope
 
@@ -13,6 +13,8 @@ A personal and family finance tracker focused on **RUB income, expenses and mand
 - Planned and received income, with one-time, daily, weekly, twice-monthly, monthly and yearly recurrence.
 - Actual expenses with categories, dates and household-member attribution.
 - Recurring obligations (loans, rent, utilities, car payments, subscriptions) with due dates and paid/unpaid status.
+- Separate user accounts can join a shared household through expiring, single-use invitations.
+- Household owners manage invitations, member profiles and access revocation; members receive scoped access to shared finances.
 - Household-wide totals, member-specific views and shared/unassigned transactions.
 - Actual cash balance and separate forecast balance.
 - Balance adjustments for entering the opening balance and preserving later corrections.
@@ -55,7 +57,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Set a unique `JWT_SECRET` of at least 32 characters in `server/.env`.
+Set a unique `JWT_SECRET` of at least 32 characters in `server/.env`. For password recovery, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (an address on a verified Resend domain), and `APP_BASE_URL` (the public app origin).
 
 ## Dependency security maintenance
 
@@ -91,11 +93,12 @@ See [docs/PERSONAL_FINANCE_MIGRATION.md](docs/PERSONAL_FINANCE_MIGRATION.md) for
 
 ## CI
 
-Pull requests to `main` run:
-1. Prisma schema validation.
-2. Prisma Client generation.
-3. Server and client TypeScript/Vite builds.
-4. Server unit and authenticated API integration tests, plus client unit tests.
+Pull requests run the following release gates:
+1. Full dependency audit: no high or critical advisories across the repository.
+2. Separate server and client production dependency audits: no moderate, high or critical advisories.
+3. Prisma schema validation and Prisma Client generation.
+4. Replay all committed migrations against an ephemeral PostgreSQL 17 service.
+5. Server and client builds, server/API and client tests, and PowerShell script syntax validation.
 
 Workflow: `.github/workflows/ci.yml`.
 
@@ -108,6 +111,6 @@ Workflow: `.github/workflows/ci.yml`.
 
 ## Security and limitations
 
-This is a manual household bookkeeping tool, not a bank integration or payment processor. All API records are scoped to the authenticated account. Household members are attribution labels in v1, not separate logins. Password reset, email verification, multi-factor authentication and a configurable household timezone remain future work.
+This is a manual household bookkeeping tool, not a bank integration or payment processor. Personal records are scoped to the authenticated account; shared records are scoped to the household and the caller's active membership. Household profiles provide transaction attribution, while each invited household member signs in with their own account. Email-based password recovery is implemented with one-time, 30-minute reset links and session revocation. Sending is disabled until Resend is configured with a verified sender domain. See [docs/EMAIL_SETUP.md](docs/EMAIL_SETUP.md) for setup instructions. Email verification and multi-factor authentication remain future work.
 
 The production service and `main` branch are not changed by this feature branch. Review and explicit approval are required before merge, deployment or production database migration.

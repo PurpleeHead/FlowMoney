@@ -1,47 +1,36 @@
 # Dependency security snapshot
 
-Snapshot date: 2026-11-07  
-Source: `npm audit --json` from the pull-request CI run. This is a dependency-tree snapshot, not a runtime penetration test.
+Snapshot date: 2026-12-21  
+Source: GitHub Actions validation/build/test runs on application commit `f8336bbdf37362089775928820c5d2e32b54e826`. This is an npm dependency audit, not a runtime penetration test.
 
-## Summary
+## Latest verified audit results
 
-- Full repository audit: 12 advisories (4 moderate, 6 high, 2 critical). The critical findings are in the Vitest test-runner dependency tree (`vitest`, `tinypool`).
-- Server workspace audit using `npm audit --workspace=@flowmoney/server --omit=dev`: 6 advisories (1 moderate, 5 high, 0 critical). Reported packages: `@prisma/config`, `body-parser`, `deepmerge-ts`, `prisma`, `qs` and `zod`.
-- The server-workspace result still includes Prisma CLI/config packages marked `devOptional` in the lockfile; treat it as a workspace-scoped audit with dev dependencies omitted, not a definitive inventory of only deployed runtime files.
-- The full-repository high advisories also include `vite`; moderate advisories include `@vitest/mocker`, `esbuild`, `qs` and `vite-node`.
+- Full repository dependency tree: **0 vulnerabilities** (0 low, 0 moderate, 0 high, 0 critical).
+- Isolated server production dependency tree: **0 vulnerabilities**.
+- Isolated client production dependency tree: **0 vulnerabilities**.
+- The CI job passed both the full dependency audit and isolated production dependency audits on 21 December 2026.
+- The full audit is configured to fail on high or critical findings. Each isolated production audit is configured to fail on moderate, high or critical findings.
+- The critical `cross-spawn` advisory identified on 21 December was addressed by pinning `cross-spawn@7.1.2` through the root npm overrides and refreshing the lockfile. The subsequent CI audits passed.
 
-## Supply-chain and authentication hardening
+## Validation beyond npm audit
 
-- The lockfile's 415 package tarball references were changed from the third-party `registry.npmmirror.com` mirror to the canonical `registry.npmjs.org` registry. Package versions and integrity hashes were retained in that edit; this is a registry-source normalization, not a substitute for an npm audit remediation.
-- JWT middleware now explicitly accepts only HS256 session tokens and rejects missing, empty, or incorrectly typed identity claims.
-- Added middleware tests for HS256 acceptance, HS384 rejection, malformed identity claims and missing bearer credentials.
-- Expanded authenticated API integration coverage for concurrent obligation payment (one linked expense only), repeated income receipt (one actual ledger entry), and cross-household attempts to pay/receive or assign records.
+The same CI run passed Prisma schema validation, Prisma Client generation, committed migration replay against ephemeral PostgreSQL 17, server/client builds, tests and PowerShell script syntax validation.
 
-These new tests must pass in CI before this branch is considered verified.
+## Supply-chain and authentication hardening already present
 
-## Upgrade implications
+- The lockfile package tarball references use the canonical `registry.npmjs.org` registry.
+- JWT middleware accepts only HS256 session tokens and rejects missing, empty, or incorrectly typed identity claims.
+- Middleware tests cover HS256 acceptance, HS384 rejection, malformed identity claims and missing bearer credentials.
+- Authenticated API integration tests cover concurrent obligation payment (one linked expense only), repeated income receipt (one actual ledger entry), household invitation acceptance and race conditions, and cross-household attempts to access or mutate records.
 
-The audit report indicated compatible fixes for `@prisma/config`, `prisma`, `body-parser`, `deepmerge-ts` and `qs`. The remaining reported fixes require major-version changes in the Vitest toolchain (to Vitest 5.1.0) or Zod (to 4.6.7).
+## Safe remediation policy
 
-No `npm audit fix --force` was run and no dependency major versions were changed as part of this feature. The CI audit step is informational and does not hide build or test failures.
+- Never run `npm audit fix --force` as an automatic release step.
+- Prefer compatible patch/minor updates and regenerate the lockfile using npm.
+- Review any major upgrade separately; run build, server/client tests, Prisma validation and migration replay before merging.
+- Keep server and client production audits separate from the full development-toolchain audit.
+- A clean dependency audit does not replace manual review of the application, CI environment or production infrastructure.
 
-## Safe local remediation helper
+## Release gate
 
-Run `UPDATE-DEPENDENCIES.ps1` from PowerShell after pulling this feature branch. It:
-- requires Node.js 22+ and the expected feature branch;
-- refuses to run with a dirty working tree;
-- backs up the root lockfile outside the repository;
-- runs `npm audit fix` without `--force`;
-- retains the lockfile update only if the server/client build and tests pass;
-- restores the original lockfile if verification fails.
-
-The script does not commit changes, run migrations, or deploy. Review the resulting `package-lock.json` diff and the remaining audit counts before committing. Major upgrades to Vitest or Zod still require separate compatibility work if the compatible update cannot clear them.
-
-## Recommended remediation sequence
-
-1. Apply the compatible lockfile-only updates and rerun build, migration and tests.
-2. Upgrade the Vitest/Vite toolchain in a separate reviewed change; verify all unit tests and CI.
-3. Plan Zod 3-to-4 migration separately, review validation error behavior and route schemas, then rerun all tests.
-4. Re-run `npm audit` and confirm the remaining advisory count is zero or explicitly accepted.
-
-Do not merge or deploy solely on the basis of green build checks while critical dependency advisories remain unresolved.
+Refresh the dependency audit on the exact release commit before production approval. A clean audit does not authorize production deployment or database migration.
