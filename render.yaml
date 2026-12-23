@@ -2,7 +2,7 @@ services:
   - type: web
     name: flowmoney-app
     runtime: node
-    branch: main
+    branch: review/pr-3-fix
     autoDeployTrigger: checksPass
     plan: free
     region: singapore
