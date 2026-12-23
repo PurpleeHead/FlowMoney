@@ -1,0 +1,91 @@
+# nummioX environment synchronization and UI audit
+
+Updated: 2026-12-23
+
+## Safety boundaries
+
+- Production data and the production Neon database are not modified by this work.
+- The production service is not switched to a new Git branch during the audit.
+- Staging and production must keep separate database URLs, JWT secrets, Telegram credentials, and mail credentials.
+- Schema changes require a separate migration review and a verified backup before they are applied to production.
+- UI changes must not change finance calculations, API payloads, or mutation semantics.
+
+## Verified baseline before this branch
+
+- Production Render service: `flowmoney-app`, service ID `srv-db8461gm7kps73d01ge0`.
+- Production service branch: `review/pr-3-fix`.
+- Production service build: `npm ci && npm run db:generate && npm run build`.
+- Production service start: `npx prisma migrate deploy --schema server/prisma/schema.prisma && npm start`.
+- Staging Render service: `nummiox-staging`, service ID `srv-dbq6q26tlv9c73eooo7g`.
+- Staging service branch: `feature/household-collaboration`.
+- Staging service build: `npm ci && npm run db:generate && npm run db:migrate && npm run build`.
+- Staging service start: `npm start`.
+- Production and staging both use Singapore region and Free plan.
+- The repository's production Blueprint previously named `main`, which did not match the live production service branch.
+- The staging Blueprint previously named `feature/household-collaboration`, which did not match the new synchronized work branch.
+
+## Branch strategy
+
+- This work branch was created from the exact live production commit `c56aee37521bca1f8d6a8cf2457229a24d119227`.
+- Branch: `chore/nummiox-sync-and-design-system`.
+- Existing feature branches are historical sources of work, not safe merge targets: their histories diverge materially from the production branch.
+- Do not merge an entire old feature branch into production solely because it contains a large number of commits.
+- Keep production on `review/pr-3-fix` until the release branch has passed staging verification. A later controlled migration to `main` should be a separate release operation.
+- CI now runs on this work branch and when a PR targets `review/pr-3-fix`.
+- The Render YAML files now document the intended active production branch and the synchronized staging work branch. The live Render service settings still require a dashboard branch change for staging; editing YAML does not change an existing service automatically.
+
+## Environment synchronization checklist
+
+- [x] Record live production and staging service IDs, branches, build commands and start commands.
+- [x] Create a protected-by-review work branch from the live production commit.
+- [x] Align the production Render Blueprint branch declaration with the currently live production branch.
+- [x] Point the staging Blueprint declaration at the synchronized work branch.
+- [x] Include the work branch and active production PR target in CI branch filters.
+- [ ] Change the existing staging Render service branch to `chore/nummiox-sync-and-design-system` in the Render Dashboard, preserving all existing environment variables.
+- [ ] Confirm staging DATABASE_URL points to the dedicated staging Neon database and is not equal to production DATABASE_URL.
+- [ ] Confirm staging JWT_SECRET and Telegram bot credentials are independent from production.
+- [ ] Deploy the synchronized branch to staging and wait for a healthy deployment.
+- [ ] Verify applied Prisma migrations on staging; do not copy production data into staging.
+- [ ] Run finance regression tests and manual QA on staging.
+- [ ] Only after approval, prepare a separate production release and database backup.
+
+## UI audit findings at baseline
+
+The current finance app uses a single large React screen component and one shared stylesheet. A static scan found:
+
+- 1,229 lines in `PersonalFinanceApp.tsx`.
+- 644 lines in `personalFinance.css`.
+- 113 distinct class names in JSX and 146 class selectors in CSS.
+- Semantic landmarks already exist for the main app shell, navigation, header, main content, sections and articles.
+- The app already has 64 ARIA attributes and 22 explicit roles.
+- Native `window.alert`, `window.confirm` and `window.prompt` calls were absent from the scanned component.
+- A duplicate destructive delete button was present on the Overview mandatory-payments list.
+
+## UI changes in this branch
+
+- Add `design-system.css` as a shared presentation layer loaded after the existing theme.
+- Introduce common spacing, control-height, content-width and focus-ring tokens.
+- Normalize card padding, page gaps, two-column layout, form spacing, input sizing, button sizes and action alignment.
+- Add responsive grid and spacing rules for tablet and small mobile widths.
+- Add visible keyboard focus and reduced-motion handling.
+- Add a keyboard-accessible skip link to the main content.
+- Label the main application landmark with its page heading and expose its busy state.
+- Remove the duplicate delete control from the Overview mandatory-payments list.
+- Preserve API requests, finance calculations, recurrence behavior and database schema.
+
+## UI acceptance checklist
+
+- [ ] CI passes: Prisma validation, generation, migration test, server/client build, unit tests and dependency audit.
+- [ ] No horizontal page overflow at 320, 360, 390, 768, 1024 px and desktop.
+- [ ] Navigation remains usable and every control has an adequate touch target.
+- [ ] Forms have visible labels, consistent spacing, readable validation and keyboard focus.
+- [ ] Overview cards and metrics align; long currency values do not collide or clip.
+- [ ] Income, expenses, obligations, debts, calendar, analytics, budgets, savings, family and settings are checked in Russian and English.
+- [ ] Every destructive action has one clear control and a confirmation flow.
+- [ ] Screen-reader landmark navigation and keyboard skip link are verified.
+- [ ] Reduced-motion preference is respected.
+- [ ] Visual regression is checked on a real iPhone viewport and desktop.
+
+## Known follow-up
+
+The environment settings tool available for this session can inspect Render services and deployments but cannot change the branch of an existing web service. Therefore, the staging service branch change is a manual Render Dashboard step. Do not claim staging is synchronized until the live service reports the new branch and a healthy deploy from this work branch.
