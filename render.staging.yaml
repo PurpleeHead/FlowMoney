@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: feature/household-collaboration
+    branch: chore/nummiox-sync-and-design-system
     autoDeployTrigger: checksPass
     buildCommand: npm ci && npm run db:generate && npm run db:migrate && npm run build
     startCommand: npm start
