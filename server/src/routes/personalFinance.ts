@@ -264,7 +264,7 @@ router.get('/income-sources', async (req: AuthedRequest, res, next) => {
     const sources = await prisma.incomeSource.findMany({ where: { userId: uid(req), ...(includeArchived ? {} : { isActive: true }) }, orderBy: [{ isActive: 'desc' }, { title: 'asc' }] });
     for (const source of sources) if (source.isActive) await createIncomeOccurrences(source, from, to);
     const entries = await prisma.incomeEntry.findMany({
-      where: { userId: uid(req), plannedDate: { gte: from, lte: to } },
+      where: { userId: uid(req), status: { not: 'DELETED' }, plannedDate: { gte: from, lte: to } },
       include: { source: true, member: true }, orderBy: { plannedDate: 'asc' },
     });
     return res.json({ sources, entries });
@@ -334,11 +334,16 @@ router.patch('/income-sources/:id', async (req: AuthedRequest, res, next) => {
 });
 router.delete('/income-sources/:id', async (req: AuthedRequest, res, next) => {
   try {
-    const userId = uid(req);
-    const today = await userToday(userId);
-    const result = await prisma.incomeSource.updateMany({ where: { id: String(req.params.id), userId }, data: { isActive: false } });
-    if (!result.count) return res.status(404).json({ message: 'Income source not found.' });
-    await prisma.incomeEntry.deleteMany({ where: { sourceId: String(req.params.id), userId, status: 'PLANNED', plannedDate: { gte: today } } });
+    const userId = uid(req), id = String(req.params.id);
+    const deleted = await prisma.$transaction(async tx => {
+      const source = await tx.incomeSource.findFirst({ where: { id, userId }, select: { id: true } });
+      if (!source) return false;
+      // Remove every generated occurrence, including received history, before the source itself.
+      await tx.incomeEntry.deleteMany({ where: { sourceId: id, userId } });
+      await tx.incomeSource.delete({ where: { id } });
+      return true;
+    });
+    if (!deleted) return res.status(404).json({ message: 'Income source not found.' });
     return res.status(204).end();
   } catch (error) { return next(error); }
 });
@@ -376,11 +381,14 @@ router.patch('/income-entries/:id', async (req: AuthedRequest, res, next) => {
 });
 router.delete('/income-entries/:id', async (req: AuthedRequest, res, next) => {
   try {
-    // Manual planned income can be removed, but recurring-source entries and received history are immutable here.
-    const result = await prisma.incomeEntry.deleteMany({
-      where: { id: String(req.params.id), userId: uid(req), sourceId: null, status: 'PLANNED' },
+    const userId = uid(req), id = String(req.params.id);
+    // Keep a tombstone for generated recurring entries so refresh cannot recreate a deleted occurrence.
+    // Deleted entries are excluded from all user-facing lists and financial totals.
+    const result = await prisma.incomeEntry.updateMany({
+      where: { id, userId, status: { not: 'DELETED' } },
+      data: { status: 'DELETED', actualAmount: null, receivedAt: null },
     });
-    if (!result.count) return res.status(404).json({ message: 'Deletable one-time planned income not found.' });
+    if (!result.count) return res.status(404).json({ message: 'Income entry not found.' });
     return res.status(204).end();
   } catch (error) { return next(error); }
 });
@@ -421,7 +429,7 @@ router.get('/income-entries', async (req: AuthedRequest, res, next) => {
     const sources = await prisma.incomeSource.findMany({ where: { userId, isActive: true, ...memberWhere } });
     for (const source of sources) await createIncomeOccurrences(source, from, to);
     const entries = await prisma.incomeEntry.findMany({
-      where: { userId, ...memberWhere, plannedDate: { gte: from, lte: to }, ...(status ? { status } : {}) },
+      where: { userId, status: { not: 'DELETED' }, ...memberWhere, plannedDate: { gte: from, lte: to }, ...(status ? { status } : {}) },
       include: { source: true, member: true },
       orderBy: [{ plannedDate: 'asc' }, { createdAt: 'asc' }],
     });
