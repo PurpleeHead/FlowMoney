@@ -1083,7 +1083,7 @@ export default function PersonalFinanceApp() {
             <label>{tr(lang, 'member')}<select value={debtMember} onChange={e => setDebtMember(e.target.value)}>{memberOptions}</select></label>
             <div className="pf-form-actions"><button className="pf-button primary" disabled={busy} type="submit">{lang === 'ru' ? 'Добавить долг' : 'Add debt'}</button></div>
           </form>
-          <div className="pf-divider" />
+          <hr className="pf-divider" />
           {debts.filter(debt => debt.isActive).length ? debts.filter(debt => debt.isActive).map(debt => <div className="pf-list-row" key={debt.id}>
             <div className="pf-list-main">
               <strong>{debt.title}</strong>
