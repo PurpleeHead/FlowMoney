@@ -1,0 +1,362 @@
+/* nummioX design-system layer
+ * Shared spacing, control sizing, alignment and responsive rules.
+ * Loaded after personalFinance.css so these tokens unify existing screens
+ * without changing finance calculations or API behavior.
+ */
+:root {
+  --pf-space-1: 4px;
+  --pf-space-2: 8px;
+  --pf-space-3: 12px;
+  --pf-space-4: 16px;
+  --pf-space-5: 20px;
+  --pf-space-6: 24px;
+  --pf-space-7: 32px;
+  --pf-control-height: 44px;
+  --pf-control-height-compact: 36px;
+  --pf-content-max: 1440px;
+  --pf-focus-ring: 0 0 0 3px rgba(39, 131, 99, .18);
+}
+
+.pf-shell {
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pf-main {
+  width: min(100% - 248px, var(--pf-content-max));
+  max-width: var(--pf-content-max);
+  min-width: 0;
+}
+
+.pf-page {
+  gap: var(--pf-space-6);
+  min-width: 0;
+}
+
+.pf-two-col {
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: start;
+  column-gap: var(--pf-space-5);
+  row-gap: var(--pf-space-6);
+}
+
+.pf-card {
+  min-width: 0;
+  padding: clamp(18px, 2vw, 24px);
+  border-radius: var(--pf-radius);
+}
+
+.pf-card-heading {
+  align-items: center;
+  min-width: 0;
+  gap: var(--pf-space-4);
+  margin-bottom: var(--pf-space-5);
+}
+
+.pf-card-heading > div:first-child {
+  min-width: 0;
+}
+
+.pf-card-heading h2 {
+  overflow-wrap: anywhere;
+}
+
+.pf-form,
+.pf-inline-form {
+  min-width: 0;
+  gap: var(--pf-space-4);
+}
+
+.pf-form > label,
+.pf-inline-form > label,
+.pf-opening-fields > label {
+  display: grid;
+  align-content: start;
+  gap: var(--pf-space-2);
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.pf-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.pf-form select,
+.pf-form textarea,
+.pf-inline-form input:not([type="checkbox"]):not([type="radio"]),
+.pf-inline-form select,
+.pf-opening-fields input,
+.pf-setting-row select,
+.pf-invite-link input,
+.pf-inline-edit input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--pf-control-height);
+  padding: 0 12px;
+  border: 1px solid var(--pf-line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--pf-text);
+  line-height: 1.35;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.pf-form input:focus-visible,
+.pf-form select:focus-visible,
+.pf-form textarea:focus-visible,
+.pf-inline-form input:focus-visible,
+.pf-inline-form select:focus-visible,
+.pf-setting-row select:focus-visible,
+.pf-invite-link input:focus-visible,
+.pf-inline-edit input:focus-visible {
+  outline: none;
+  border-color: var(--pf-accent);
+  box-shadow: var(--pf-focus-ring);
+}
+
+.pf-form input[aria-invalid="true"],
+.pf-form select[aria-invalid="true"],
+.pf-inline-form input[aria-invalid="true"] {
+  border-color: var(--pf-danger);
+}
+
+.pf-button {
+  min-height: 42px;
+  padding-inline: 15px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.pf-button.small {
+  min-height: var(--pf-control-height-compact);
+  padding-inline: 12px;
+}
+
+.pf-delete,
+.pf-edit,
+.pf-icon-button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.pf-row-action {
+  min-width: 0;
+  align-items: center;
+  gap: var(--pf-space-2);
+}
+
+.pf-row-action b,
+.pf-metric-grid strong,
+.pf-balance-card strong,
+.pf-list-row > b,
+.pf-overview-metric strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-list-row {
+  min-width: 0;
+  gap: var(--pf-space-3);
+}
+
+.pf-list-row > div:first-child {
+  min-width: 0;
+}
+
+.pf-list-row strong,
+.pf-list-row small,
+.pf-obligation-details,
+.pf-obligation-item,
+.pf-setting-row > span {
+  overflow-wrap: anywhere;
+}
+
+.pf-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--pf-space-2);
+  margin-top: var(--pf-space-2);
+}
+
+.pf-setting-row {
+  min-width: 0;
+  gap: var(--pf-space-4);
+  padding-block: var(--pf-space-4);
+}
+
+.pf-setting-row > span {
+  min-width: 0;
+}
+
+.pf-calendar-grid,
+.pf-calendar-weekdays {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.pf-calendar-day {
+  min-width: 0;
+}
+
+.pf-alert {
+  min-width: 0;
+  gap: var(--pf-space-3);
+  overflow-wrap: anywhere;
+}
+
+.pf-skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-160%);
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--pf-primary-strong);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--pf-shadow);
+}
+
+.pf-skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid rgba(39, 131, 99, .4);
+  outline-offset: 3px;
+}
+
+.pf-shell :where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 3px solid rgba(39, 131, 99, .32);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .pf-main {
+    padding-inline: clamp(16px, 3vw, 28px);
+  }
+
+  .pf-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .pf-main {
+    width: 100%;
+    max-width: none;
+    padding: 22px 18px 28px;
+  }
+
+  .pf-page {
+    gap: 18px;
+  }
+
+  .pf-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--pf-space-4);
+  }
+
+  .pf-top-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .pf-form-actions .pf-button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf-main {
+    padding: 16px 14px 24px;
+  }
+
+  .pf-card {
+    padding: 17px;
+    border-radius: 15px;
+  }
+
+  .pf-card-heading {
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .pf-metric-grid,
+  .pf-overview-metrics,
+  .pf-balance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .pf-metric-grid article,
+  .pf-overview-metric {
+    padding: 14px;
+  }
+
+  .pf-row-action {
+    flex-wrap: wrap;
+  }
+
+  .pf-list-row {
+    align-items: flex-start;
+  }
+
+  .pf-form-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-form-actions .pf-button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pf-setting-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 380px) {
+  .pf-main {
+    padding-inline: 11px;
+  }
+
+  .pf-card {
+    padding: 14px;
+  }
+
+  .pf-metric-grid article,
+  .pf-overview-metric {
+    padding: 12px;
+  }
+
+  .pf-form-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-calendar-day {
+    padding-inline: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-shell *,
+  .pf-shell *::before,
+  .pf-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
