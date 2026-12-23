@@ -17,7 +17,7 @@ Updated: 2026-12-23
 - Production service build: `npm ci && npm run db:generate && npm run build`.
 - Production service start: `npx prisma migrate deploy --schema server/prisma/schema.prisma && npm start`.
 - Staging Render service: `nummiox-staging`, service ID `srv-dbq6q26tlv9c73eooo7g`.
-- Staging service branch: `feature/household-collaboration`.
+- Staging service branch: `chore/nummiox-sync-and-design-system` (updated 2026-12-23).
 - Staging service build: `npm ci && npm run db:generate && npm run db:migrate && npm run build`.
 - Staging service start: `npm start`.
 - Production and staging both use Singapore region and Free plan.
@@ -41,12 +41,12 @@ Updated: 2026-12-23
 - [x] Align the production Render Blueprint branch declaration with the currently live production branch.
 - [x] Point the staging Blueprint declaration at the synchronized work branch.
 - [x] Include the work branch and active production PR target in CI branch filters.
-- [ ] Change the existing staging Render service branch to `chore/nummiox-sync-and-design-system` in the Render Dashboard, preserving all existing environment variables.
-- [ ] Confirm staging DATABASE_URL points to the dedicated staging Neon database and is not equal to production DATABASE_URL.
+- [x] Change the existing staging Render service branch to `chore/nummiox-sync-and-design-system`, preserving existing environment variables.
+- [x] Confirm staging DATABASE_URL resolves to Neon branch `staging` (`br-falling-forest-bik2347a`); the production Neon endpoint resolves to separate branch `production` (`br-noisy-mud-bi8syjc9`).
 - [ ] Confirm staging JWT_SECRET and Telegram bot credentials are independent from production.
-- [ ] Deploy the synchronized branch to staging and wait for a healthy deployment.
-- [ ] Verify applied Prisma migrations on staging; do not copy production data into staging.
-- [ ] Run finance regression tests and manual QA on staging.
+- [x] Deploy synchronized commit `b908f296eec57c6d45a4ca3d9f0caa8f1ca4d8ee` to staging; Render reports `live` and the API process started successfully.
+- [x] Verify staging migrations: 16 found, no pending migrations; no production data was copied.
+- [x] Run automated finance regression tests in CI (server and client test suite passed). Manual visual and workflow QA remains pending.
 - [ ] Only after approval, prepare a separate production release and database backup.
 
 ## Source and schema comparison
@@ -85,8 +85,8 @@ The current finance app uses a single large React screen component and one share
 
 ## UI acceptance checklist
 
-- [ ] CI passes: Prisma validation, generation, migration test, server/client build, unit tests and dependency audit.
-- [ ] Resolve the two high-severity development-tool dependency advisories reported by CI without moving the production app to an unverified Prisma major/RC release.
+- [x] CI passes: Prisma validation, generation, migration test, server/client build, server/client tests and dependency audit.
+- [x] Resolve dependency advisories without moving the app to an unverified Prisma major/RC release; CI dependency audit passed and the staging install reported zero vulnerabilities.
 - [ ] No horizontal page overflow at 320, 360, 390, 768, 1024 px and desktop.
 - [ ] Navigation remains usable and every control has an adequate touch target.
 - [ ] Forms have visible labels, consistent spacing, readable validation and keyboard focus.
@@ -100,3 +100,13 @@ The current finance app uses a single large React screen component and one share
 ## Known follow-up
 
 The environment settings tool available for this session can inspect Render services and deployments but cannot change the branch of an existing web service. Therefore, the staging service branch change is a manual Render Dashboard step. Do not claim staging is synchronized until the live service reports the new branch and a healthy deploy from this work branch.
+
+
+## Staging verification — 2026-12-23
+
+- CI run: [workflow run 3111](https://github.com/PurpleeHead/FlowMoney/actions/runs/51261312514), conclusion: success.
+- Staging deploy: `dep-dclm7hvlot8c73fp50lg`, commit `b908f296eec57c6d45a4ca3d9f0caa8f1ca4d8ee`, Render status: `live`.
+- Staging app boot log: `nummioX API listening on port 10000`; Render health check path: `/api/health`.
+- Staging Neon host maps to the dedicated `staging` branch; production has a separate Neon `production` branch and endpoint.
+- Environment variable values are not exposed by the Render listing tool, so equality/independence of secret values such as `JWT_SECRET` still requires an authorized configuration review. Staging has Telegram configuration keys; production currently does not expose those keys.
+- Production Render service remains on `review/pr-3-fix`; no production deployment or production database migration was performed.
