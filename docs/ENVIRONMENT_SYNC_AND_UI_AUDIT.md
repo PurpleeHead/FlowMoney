@@ -49,6 +49,14 @@ Updated: 2026-12-23
 - [ ] Run finance regression tests and manual QA on staging.
 - [ ] Only after approval, prepare a separate production release and database backup.
 
+## Source and schema comparison
+
+- Both production and the previous staging branch contain the same 16 Prisma migration directories.
+- The Prisma schema is byte-for-byte identical between the two branches.
+- The shared finance service implementation, authentication routes, household routes and CSS were byte-for-byte identical in the inspected comparison.
+- The only functional source difference found was a missing permanent-delete control in the old staging Overview mandatory-payments list; production already had that control. The route difference was a comment only.
+- The history graph is heavily divergent, but the inspected application files are substantially aligned. This is why the safe path is to repoint staging to a branch based on the live production commit, not merge hundreds of historical commits.
+
 ## UI audit findings at baseline
 
 The current finance app uses a single large React screen component and one shared stylesheet. A static scan found:
@@ -71,11 +79,13 @@ The current finance app uses a single large React screen component and one share
 - Add a keyboard-accessible skip link to the main content.
 - Label the main application landmark with its page heading and expose its busy state.
 - Remove the duplicate delete control from the Overview mandatory-payments list.
+- Declare explicit `type="button"` or `type="submit"` for all 76 buttons to prevent accidental form submissions.
 - Preserve API requests, finance calculations, recurrence behavior and database schema.
 
 ## UI acceptance checklist
 
 - [ ] CI passes: Prisma validation, generation, migration test, server/client build, unit tests and dependency audit.
+- [ ] Resolve the two high-severity development-tool dependency advisories reported by CI without moving the production app to an unverified Prisma major/RC release.
 - [ ] No horizontal page overflow at 320, 360, 390, 768, 1024 px and desktop.
 - [ ] Navigation remains usable and every control has an adequate touch target.
 - [ ] Forms have visible labels, consistent spacing, readable validation and keyboard focus.
