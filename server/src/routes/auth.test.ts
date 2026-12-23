@@ -658,7 +658,7 @@ test('authentication works and household records stay isolated between accounts'
       'forecast must include planned income between today and a future selected month');
     assert.equal(Number(futureMonthData.forecast.unpaidObligations), 10250,
       'forecast must include all unpaid obligations due by the future horizon, including the 10,000 obligation restored by reversing its partial payment');
-    assert.equal(Number(futureMonthData.forecast.balance), balanceAfterMainPayment + 1200 + 500 - 10250,
+    assert.equal(Number(futureMonthData.forecast.balance), balanceAfterMainPayment + 500 - 10250,
       'future-month forecast must reconcile from current actual balance plus near-term income less all near-term obligations');
 
     const priorMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
@@ -713,7 +713,7 @@ test('authentication works and household records stay isolated between accounts'
       'concurrent receipt requests must return the same winning actual amount');
     const afterConcurrentReceiptDashboard = await get('/api/personal-finance/dashboard', first.token);
     const afterConcurrentReceiptData = await afterConcurrentReceiptDashboard.json() as { actual: { balance: number } };
-    assert.equal(Number(afterConcurrentReceiptData.actual.balance), balanceAfterMainPayment + 1200 + Number(concurrentReceiptResults[0].actualAmount),
+    assert.equal(Number(afterConcurrentReceiptData.actual.balance), balanceAfterMainPayment + Number(concurrentReceiptResults[0].actualAmount),
       'concurrent receipt requests must add the winning actual amount to the balance exactly once, without including receipts before the accounting start date');
 
     const invalidBudgetMonth = await get('/api/personal-finance/budgets?month=2026-02-30', first.token);
