@@ -585,7 +585,7 @@ test('authentication works and household records stay isolated between accounts'
     const duplicateReceipt = await post(`/api/personal-finance/income-entries/${plannedIncome.id}/receive`, { actualAmount: 9000 }, first.token);
     assert.equal(duplicateReceipt.status, 200);
 
-    // One-time planned income is deletable; received history and another account's records are not.
+    // One-time planned and received income can be deleted; another account's records remain protected.
     const disposableIncomeResponse = await post('/api/personal-finance/income-entries', {
       plannedDate: todayString, plannedAmount: 350,
     }, first.token);
@@ -596,15 +596,19 @@ test('authentication works and household records stay isolated between accounts'
     const foreignAccount = await foreignAccountResponse.json() as { token: string };
     const foreignDelete = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, foreignAccount.token);
     assert.equal(foreignDelete.status, 404, 'another account must not delete a one-time income entry');
+    const foreignReceivedDelete = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, foreignAccount.token);
+    assert.equal(foreignReceivedDelete.status, 404, 'another account must not delete received income history');
     const deleteManualIncome = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, first.token);
     assert.equal(deleteManualIncome.status, 204);
     const repeatDeleteManualIncome = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, first.token);
     assert.equal(repeatDeleteManualIncome.status, 404, 'deleting the same income twice must not report success');
     const deleteReceivedIncome = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, first.token);
-    assert.equal(deleteReceivedIncome.status, 404, 'received income history must remain protected');
+    assert.equal(deleteReceivedIncome.status, 204, 'the owner must be able to delete a received income entry');
+    const repeatDeleteReceivedIncome = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, first.token);
+    assert.equal(repeatDeleteReceivedIncome.status, 404, 'deleting received income twice must not report success');
     const afterReceiptDashboard = await get('/api/personal-finance/dashboard', first.token);
-    assert.equal(Number((await afterReceiptDashboard.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment + 1200,
-      'receiving the same income entry again must not count it twice or overwrite the first actual amount');
+    assert.equal(Number((await afterReceiptDashboard.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'deleting received income must remove its amount from the actual balance');
 
     // Dated balance adjustments affect actual cash only once their date is reached,
     // and an adjustment before the accounting start date must never enter the balance.
