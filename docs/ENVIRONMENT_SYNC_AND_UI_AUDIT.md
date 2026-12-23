@@ -76,8 +76,9 @@ The current finance app uses a single large React screen component and one share
 - Normalize card padding, page gaps, two-column layout, form spacing, input sizing, button sizes and action alignment.
 - Add responsive grid and spacing rules for tablet and small mobile widths.
 - Add visible keyboard focus and reduced-motion handling.
-- Add a keyboard-accessible skip link to the main content.
+- Add a single keyboard-accessible skip link to the main content (duplicate markup removed during the semantic audit).
 - Label the main application landmark with its page heading and expose its busy state.
+- Add accessible names to standalone month and household-invitation fields; form controls are otherwise wrapped in visible labels or have explicit accessible labels.
 - Remove the duplicate delete control from the Overview mandatory-payments list.
 - Declare explicit `type="button"` or `type="submit"` for all 76 buttons to prevent accidental form submissions.
 - Preserve API requests, finance calculations, recurrence behavior and database schema.
