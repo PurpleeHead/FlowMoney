@@ -33,6 +33,22 @@
   min-width: 0;
 }
 
+.pf-overview {
+  align-content: start;
+}
+
+.pf-divider {
+  width: 100%;
+  height: 1px;
+  margin-block: var(--pf-space-5);
+  background: var(--pf-line);
+}
+
+.pf-list-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .pf-two-col {
   grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   align-items: start;
