@@ -961,8 +961,8 @@ export default function PersonalFinanceApp() {
             </div>
             <button className="pf-link" onClick={() => setTab('obligations')} type="button">{lang === 'ru' ? 'Все платежи' : 'All payments'} →</button>
           </div>
-          {monthObligations.length ? <div className="pf-obligation-list">
-            {monthObligations.slice(0, 8).map(item => <div className="pf-obligation-item" key={item.id}>
+          {monthObligations.length ? <ul className="pf-obligation-list" aria-label={lang === 'ru' ? 'Список обязательных платежей' : 'Required payments list'}>
+            {monthObligations.slice(0, 8).map(item => <li className="pf-obligation-item" key={item.id}>
               <div className="pf-obligation-date"><strong>{item.dueDate.slice(8, 10)}</strong><small>{new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(item.dueDate.slice(0,10) + 'T00:00:00.000Z'))}</small></div>
               <div className="pf-obligation-details">
                 <strong>{item.obligation.title}</strong>
@@ -973,13 +973,15 @@ export default function PersonalFinanceApp() {
                 <span className={item.status === 'PAID' ? 'paid' : item.status === 'PARTIAL' ? 'pending' : item.status === 'OVERDUE' ? 'overdue' : 'pending'}>{item.status === 'PAID' ? tr(lang, 'paidStatus') : item.status === 'PARTIAL' ? (lang === 'ru' ? 'Частично оплачено' : 'Partially paid') : item.status === 'OVERDUE' ? tr(lang, 'overdue') : item.status === 'SKIPPED' ? (lang === 'ru' ? 'Пропущено' : 'Skipped') : tr(lang, 'unpaid')}</span>
                 <small>{lang === 'ru' ? 'Остаток' : 'Remaining'}: {rub(Math.max(0, Number(item.plannedAmount) - Number(item.actualAmount ?? 0)))}</small>
               </div>
-              {item.status !== 'PAID' && item.status !== 'SKIPPED' && <>
-                <button className="pf-button small" disabled={busy} onClick={() => markPaidPartially(item.id)} type="button">{lang === 'ru' ? 'Внести часть' : 'Pay partially'}</button>
-                <button className="pf-button small primary" disabled={busy} onClick={() => markPaidFully(item.id, Math.max(0, Number(item.plannedAmount) - Number(item.actualAmount ?? 0)))} type="button">{lang === 'ru' ? 'Оплатить полностью' : 'Pay in full'}</button>
-              </>}
-              <button className="pf-delete" title={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} aria-label={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} disabled={busy} onClick={() => deleteObligation(item.obligation.id)} type="button">×</button>
-            </div>)}
-          </div> : <p className="pf-empty">{lang === 'ru' ? 'На этот месяц обязательные платежи не запланированы.' : 'No required payments are scheduled for this month.'}</p>}
+              <div className="pf-obligation-actions">
+                {item.status !== 'PAID' && item.status !== 'SKIPPED' && <>
+                  <button className="pf-button small" disabled={busy} onClick={() => markPaidPartially(item.id)} type="button">{lang === 'ru' ? 'Внести часть' : 'Pay partially'}</button>
+                  <button className="pf-button small primary" disabled={busy} onClick={() => markPaidFully(item.id, Math.max(0, Number(item.plannedAmount) - Number(item.actualAmount ?? 0)))} type="button">{lang === 'ru' ? 'Оплатить полностью' : 'Pay in full'}</button>
+                </>}
+              </div>
+              <button className="pf-delete" title={lang === 'ru' ? 'Удалить обязательство полностью' : 'Delete obligation permanently'} aria-label={lang === 'ru' ? `Удалить обязательство: ${item.obligation.title}` : `Delete obligation: ${item.obligation.title}`} disabled={busy} onClick={() => deleteObligation(item.obligation.id)} type="button">×</button>
+            </li>)}
+          </ul> : <p className="pf-empty">{lang === 'ru' ? 'На этот месяц обязательные платежи не запланированы.' : 'No required payments are scheduled for this month.'}</p>}
           {monthObligations.length > 8 && <button className="pf-button ghost" onClick={() => setTab('obligations')} type="button">{lang === 'ru' ? 'Показать все платежи' : 'Show all payments'}</button>}
           <div className="pf-obligation-summary">
             <span>{lang === 'ru' ? 'Оплачено' : 'Paid'} <b>{rub(cashflow.paidObligations)}</b></span>
