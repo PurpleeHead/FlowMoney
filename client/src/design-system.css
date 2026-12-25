@@ -642,3 +642,108 @@
   .pf-calendar-day { min-height: 48px; padding: 4px 2px; }
   .pf-form-actions { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Precision fixes from the cross-device review. */
+.pf-overview-metric strong.pf-currency-value {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  font-size: clamp(13px, 1.45vw, 18px);
+  letter-spacing: -.45px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-income-skip,
+.pf-income-source-delete {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding-inline: 9px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.pf-income-source-delete {
+  color: var(--pf-danger);
+  border-color: color-mix(in srgb, var(--pf-danger) 24%, transparent);
+}
+.pf-income-source-delete:hover:not(:disabled) {
+  background: var(--pf-danger-soft);
+}
+.pf-income-skip { color: var(--pf-muted); }
+
+.pf-obligation-payment-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  justify-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 0;
+}
+.pf-obligation-payment-amounts {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  background: var(--pf-surface-soft);
+}
+.pf-obligation-payment-amounts > b {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.pf-obligation-payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pf-obligation-payment-actions > .pf-button {
+  min-height: 40px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.pf-obligation-payment-actions > .pf-edit,
+.pf-obligation-payment-actions > .pf-delete {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid var(--pf-line);
+  border-radius: 10px;
+  background: #fff;
+}
+.pf-obligation-payment-actions > .pf-delete:hover:not(:disabled) {
+  background: var(--pf-danger-soft);
+}
+@media (max-width: 700px) {
+  .pf-obligation-payment-controls { gap: 10px; }
+  .pf-obligation-payment-amounts { padding: 12px; }
+  .pf-obligation-payment-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+  }
+  .pf-obligation-payment-actions > .pf-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .pf-obligation-payment-actions > .pf-edit,
+  .pf-obligation-payment-actions > .pf-delete {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+  }
+  .pf-income-skip,
+  .pf-income-source-delete { min-height: 40px; }
+}
+@media (max-width: 380px) {
+  .pf-overview-metric strong.pf-currency-value { font-size: 13px; letter-spacing: -.55px; }
+  .pf-obligation-payment-actions { grid-template-columns: minmax(0, 1fr); }
+}
