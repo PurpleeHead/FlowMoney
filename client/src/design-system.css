@@ -377,3 +377,53 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Required-payment rows: explicit action and delete placement at every breakpoint. */
+.pf-obligation-list { min-width: 0; margin: 0; padding: 0; list-style: none; }
+.pf-obligation-item {
+  grid-template-columns: 42px minmax(0, 1fr) minmax(150px, auto) auto 40px;
+  grid-template-areas: "date details value actions delete";
+  align-items: center;
+  column-gap: 14px;
+}
+.pf-obligation-date { grid-area: date; }
+.pf-obligation-details { grid-area: details; }
+.pf-obligation-value { grid-area: value; min-width: 0; justify-items: end; text-align: right; }
+.pf-obligation-actions {
+  grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end;
+  align-items: center; gap: 7px; min-width: 0;
+}
+.pf-obligation-item > .pf-delete {
+  grid-area: delete; justify-self: end; align-self: center; flex: none; border-radius: 10px;
+}
+.pf-obligation-item > .pf-delete:hover:not(:disabled) { background: var(--pf-danger-soft); }
+.pf-obligation-actions .pf-button { white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .pf-obligation-item {
+    grid-template-columns: 40px minmax(0, 1fr) minmax(130px, auto) 40px;
+    grid-template-areas: "date details value delete" "date actions actions delete";
+    row-gap: 9px;
+  }
+  .pf-obligation-actions { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .pf-obligation-item {
+    grid-template-columns: 38px minmax(0, 1fr) 40px;
+    grid-template-areas: "date details delete" "date value delete" "date actions actions";
+    column-gap: 10px; row-gap: 8px; padding-block: 15px;
+  }
+  .pf-obligation-value { justify-items: start; text-align: left; }
+  .pf-obligation-value b { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+  .pf-obligation-actions { justify-content: flex-start; gap: 7px; }
+  .pf-obligation-actions .pf-button { min-height: 40px; white-space: normal; }
+  .pf-obligation-item > .pf-delete {
+    width: 40px; min-width: 40px; height: 40px; min-height: 40px; align-self: start;
+  }
+}
+@media (max-width: 360px) {
+  .pf-obligation-item { grid-template-columns: 36px minmax(0, 1fr) 38px; column-gap: 8px; }
+  .pf-obligation-date { width: 36px; }
+  .pf-obligation-actions .pf-button { flex: 1 1 100%; width: 100%; }
+}
