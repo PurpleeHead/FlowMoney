@@ -468,3 +468,27 @@
 @media (min-width: 1600px) {
   .pf-main { margin-inline: auto; }
 }
+
+
+/* Obligation payments: separate payment data from action controls. */
+.pf-obligations-list-heading { align-items: flex-start; }
+.pf-obligations-list-heading .pf-obligations-heading-actions { display:flex; align-items:center; justify-content:flex-end; flex:0 0 auto; gap:12px; min-width:0; }
+.pf-obligation-payment-row { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); align-items:center; gap:18px; min-width:0; padding:18px 0; border-bottom:1px solid var(--pf-line); }
+.pf-obligation-payment-info, .pf-obligation-payment-amounts { display:grid; align-content:start; justify-items:start; gap:6px; min-width:0; }
+.pf-obligation-payment-info > strong { color:var(--pf-text); font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+.pf-obligation-payment-info > small, .pf-obligation-payment-amounts > small { color:var(--pf-muted); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
+.pf-obligation-payment-info > span { font-size:11px; font-weight:750; }
+.pf-obligation-payment-amounts > b { color:var(--pf-primary-strong); font-size:13px; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.pf-obligation-payment-controls { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:9px; min-width:0; margin-top:5px; }
+.pf-obligation-payment-controls > span { flex:1 1 100%; margin-bottom:4px; }
+.pf-obligation-payment-controls > button { flex:0 0 auto; }
+@media (max-width:700px) {
+  .pf-obligations-list-heading { flex-direction:column; gap:12px; }
+  .pf-obligations-list-heading .pf-obligations-heading-actions { width:100%; justify-content:space-between; }
+  .pf-obligation-payment-row { grid-template-columns:minmax(0,1fr); gap:12px; padding:17px 0; }
+  .pf-obligation-payment-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px; margin-top:2px; }
+  .pf-obligation-payment-controls > span { grid-column:1/-1; padding:12px; border-radius:12px; background:var(--pf-surface-soft); }
+  .pf-obligation-payment-controls > button { width:100%; min-width:0; min-height:42px; padding-inline:8px; white-space:normal; }
+  .pf-obligation-payment-controls > .pf-edit, .pf-obligation-payment-controls > .pf-delete { width:100%; min-width:0; min-height:42px; height:42px; }
+}
+@media (max-width:380px) { .pf-obligation-payment-controls { grid-template-columns:minmax(0,1fr); } }
