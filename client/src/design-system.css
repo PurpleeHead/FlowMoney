@@ -427,3 +427,44 @@
   .pf-obligation-date { width: 36px; }
   .pf-obligation-actions .pf-button { flex: 1 1 100%; width: 100%; }
 }
+
+
+/* Touch-first controls and resilient wrapping on compact devices. */
+@media (max-width: 600px) {
+  .pf-shell { min-width: 0; }
+  .pf-sidebar { min-width: 0; }
+  .pf-main { min-width: 0; }
+  .pf-top-actions { align-items: stretch; }
+  .pf-top-actions > .pf-button,
+  .pf-top-actions > .pf-month-filter,
+  .pf-top-actions > .pf-member-filter {
+    min-height: 44px;
+  }
+  .pf-button { min-height: 44px; }
+  .pf-button.small { min-height: 40px; }
+  .pf-delete,
+  .pf-edit,
+  .pf-icon-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .pf-row-action { gap: 7px; }
+  .pf-list-row,
+  .pf-category-manage,
+  .pf-goal,
+  .pf-setting-row { min-width: 0; }
+  .pf-list-row > div,
+  .pf-goal > div,
+  .pf-setting-row > span { min-width: 0; }
+  .pf-dialog-actions .pf-button { min-height: 44px; }
+}
+@media (min-width: 1200px) {
+  .pf-main { padding-inline: clamp(28px, 3.2vw, 56px); }
+  .pf-page { gap: clamp(20px, 1.8vw, 28px); }
+  .pf-card { padding: clamp(22px, 1.8vw, 28px); }
+}
+@media (min-width: 1600px) {
+  .pf-main { margin-inline: auto; }
+}
