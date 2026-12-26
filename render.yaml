@@ -2,13 +2,13 @@ services:
   - type: web
     name: flowmoney-app
     runtime: node
-    branch: main
+    branch: review/pr-3-fix
     autoDeployTrigger: checksPass
     plan: free
     region: singapore
     buildCommand: npm ci && npm run db:generate && npm run build
-    # Migrations are intentionally manual; never mutate a persistent database on service startup.
-    startCommand: npm start
+    # Matches the currently live production service. Move migrations to a controlled release step in a separate deployment change.
+    startCommand: npx prisma migrate deploy --schema server/prisma/schema.prisma && npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

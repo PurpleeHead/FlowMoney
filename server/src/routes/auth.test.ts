@@ -585,7 +585,7 @@ test('authentication works and household records stay isolated between accounts'
     const duplicateReceipt = await post(`/api/personal-finance/income-entries/${plannedIncome.id}/receive`, { actualAmount: 9000 }, first.token);
     assert.equal(duplicateReceipt.status, 200);
 
-    // One-time planned income is deletable; received history and another account's records are not.
+    // One-time planned and received income can be deleted; another account's records remain protected.
     const disposableIncomeResponse = await post('/api/personal-finance/income-entries', {
       plannedDate: todayString, plannedAmount: 350,
     }, first.token);
@@ -596,15 +596,19 @@ test('authentication works and household records stay isolated between accounts'
     const foreignAccount = await foreignAccountResponse.json() as { token: string };
     const foreignDelete = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, foreignAccount.token);
     assert.equal(foreignDelete.status, 404, 'another account must not delete a one-time income entry');
+    const foreignReceivedDelete = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, foreignAccount.token);
+    assert.equal(foreignReceivedDelete.status, 404, 'another account must not delete received income history');
     const deleteManualIncome = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, first.token);
     assert.equal(deleteManualIncome.status, 204);
     const repeatDeleteManualIncome = await del(`/api/personal-finance/income-entries/${disposableIncome.id}`, first.token);
     assert.equal(repeatDeleteManualIncome.status, 404, 'deleting the same income twice must not report success');
     const deleteReceivedIncome = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, first.token);
-    assert.equal(deleteReceivedIncome.status, 404, 'received income history must remain protected');
+    assert.equal(deleteReceivedIncome.status, 204, 'the owner must be able to delete a received income entry');
+    const repeatDeleteReceivedIncome = await del(`/api/personal-finance/income-entries/${plannedIncome.id}`, first.token);
+    assert.equal(repeatDeleteReceivedIncome.status, 404, 'deleting received income twice must not report success');
     const afterReceiptDashboard = await get('/api/personal-finance/dashboard', first.token);
-    assert.equal(Number((await afterReceiptDashboard.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment + 1200,
-      'receiving the same income entry again must not count it twice or overwrite the first actual amount');
+    assert.equal(Number((await afterReceiptDashboard.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'deleting received income must remove its amount from the actual balance');
 
     // Dated balance adjustments affect actual cash only once their date is reached,
     // and an adjustment before the accounting start date must never enter the balance.
@@ -614,16 +618,22 @@ test('authentication works and household records stay isolated between accounts'
       amount: 300, date: beforeOpeningDate.toISOString().slice(0, 10), reason: 'Before accounting start',
     }, first.token);
     assert.equal(beforeOpeningAdjustment.status, 201);
+    const balanceAfterOpeningDateAdjustment = await get('/api/personal-finance/dashboard', first.token);
+    assert.equal(Number((await balanceAfterOpeningDateAdjustment.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'an adjustment before the accounting start date must not change the live balance');
     const futureSharedAdjustment = await post('/api/personal-finance/balance-adjustments', {
       amount: 500, date: futureDate, reason: 'Future shared correction',
     }, first.token);
     assert.equal(futureSharedAdjustment.status, 201);
+    const balanceAfterFutureSharedAdjustment = await get('/api/personal-finance/dashboard', first.token);
+    assert.equal(Number((await balanceAfterFutureSharedAdjustment.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
+      'a future shared adjustment must not change the live balance');
     const futureMemberAdjustment = await post('/api/personal-finance/balance-adjustments', {
       amount: 200, date: futureDate, reason: 'Future member correction', memberId: member.id,
     }, first.token);
     assert.equal(futureMemberAdjustment.status, 201);
     const balanceAfterDatedAdjustments = await get('/api/personal-finance/dashboard', first.token);
-    assert.equal(Number((await balanceAfterDatedAdjustments.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment + 1200,
+    assert.equal(Number((await balanceAfterDatedAdjustments.json() as { actual: { balance: number } }).actual.balance), balanceAfterMainPayment,
       'future and pre-opening adjustments must not affect the current household balance');
     const memberBalanceAfterFutureAdjustment = await get(`/api/personal-finance/dashboard?memberId=${member.id}`, first.token);
     assert.equal(Number((await memberBalanceAfterFutureAdjustment.json() as { actual: { balance: number } }).actual.balance), 175,
@@ -654,7 +664,7 @@ test('authentication works and household records stay isolated between accounts'
       'forecast must include planned income between today and a future selected month');
     assert.equal(Number(futureMonthData.forecast.unpaidObligations), 10250,
       'forecast must include all unpaid obligations due by the future horizon, including the 10,000 obligation restored by reversing its partial payment');
-    assert.equal(Number(futureMonthData.forecast.balance), balanceAfterMainPayment + 1200 + 500 - 10250,
+    assert.equal(Number(futureMonthData.forecast.balance), balanceAfterMainPayment + 500 - 10250,
       'future-month forecast must reconcile from current actual balance plus near-term income less all near-term obligations');
 
     const priorMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
@@ -709,7 +719,7 @@ test('authentication works and household records stay isolated between accounts'
       'concurrent receipt requests must return the same winning actual amount');
     const afterConcurrentReceiptDashboard = await get('/api/personal-finance/dashboard', first.token);
     const afterConcurrentReceiptData = await afterConcurrentReceiptDashboard.json() as { actual: { balance: number } };
-    assert.equal(Number(afterConcurrentReceiptData.actual.balance), balanceAfterMainPayment + 1200 + Number(concurrentReceiptResults[0].actualAmount),
+    assert.equal(Number(afterConcurrentReceiptData.actual.balance), balanceAfterMainPayment + Number(concurrentReceiptResults[0].actualAmount),
       'concurrent receipt requests must add the winning actual amount to the balance exactly once, without including receipts before the accounting start date');
 
     const invalidBudgetMonth = await get('/api/personal-finance/budgets?month=2026-02-30', first.token);

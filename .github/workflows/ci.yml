@@ -2,9 +2,9 @@ name: nummioX CI
 
 on:
   push:
-    branches: [feature/personal-finance-rework, feature/telegram-mini-app, feature/nummiox-branding, feature/household-collaboration, feature/nummiox-ui-polish, feature/nummiox-responsive-polish, fix/render-trust-proxy]
+    branches: [feature/personal-finance-rework, feature/telegram-mini-app, feature/nummiox-branding, feature/household-collaboration, feature/nummiox-ui-polish, feature/nummiox-responsive-polish, fix/render-trust-proxy, chore/nummiox-sync-and-design-system]
   pull_request:
-    branches: [main, feature/telegram-mini-app, feature/nummiox-branding, feature/household-collaboration, feat/personal-and-household-spaces]
+    branches: [main, review/pr-3-fix, feature/telegram-mini-app, feature/nummiox-branding, feature/household-collaboration, feat/personal-and-household-spaces]
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
       - name: Report dependency audit
         run: |
           npm audit --json > npm-audit.json || true
-          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities ?? {}; console.log(JSON.stringify({summary:v, packages:Object.entries(a.vulnerabilities ?? {}).map(([name,p])=>({name,severity:p.severity,range:p.range,fixAvailable:p.fixAvailable}))},null,2)); if ((v.high ?? 0) + (v.critical ?? 0) > 0) { console.error('High or critical vulnerabilities are not allowed, including in development tooling.'); process.exit(1); }"
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities ?? {}; console.log(JSON.stringify({summary:v, packages:Object.entries(a.vulnerabilities ?? {}).map(([name,p])=>({name,severity:p.severity,range:p.range,fixAvailable:p.fixAvailable,effects:p.effects,nodes:p.nodes,via:(p.via ?? []).map(v=>typeof v === 'string' ? v : ({name:v.name,title:v.title,url:v.url,range:v.range,severity:v.severity}))}))},null,2)); if ((v.high ?? 0) + (v.critical ?? 0) > 0) { console.error('High or critical vulnerabilities are not allowed, including in development tooling.'); process.exit(1); }"
       - name: Audit isolated production dependency trees
         run: |
           node <<'NODE'

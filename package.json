@@ -26,6 +26,7 @@
     "@prisma/config": {
       "effect": "$effect"
     },
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "mysql2": "3.25.0"
   }
 }

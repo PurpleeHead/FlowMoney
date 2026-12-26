@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: feature/household-collaboration
+    branch: chore/nummiox-sync-and-design-system
     autoDeployTrigger: checksPass
     buildCommand: npm ci && npm run db:generate && npm run db:migrate && npm run build
     startCommand: npm start
@@ -17,10 +17,18 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: TELEGRAM_BOT_USERNAME
         value: nummioX_bot
       - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: TELEGRAM_MINI_APP_URL
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_WEBHOOK_URL
         sync: false
       - key: CLIENT_ORIGIN
         value: https://nummiox-staging.onrender.com
